@@ -2076,7 +2076,7 @@ let uEdit=null,uQ='';
 function vUsers(){
   const A=DB.authCfg,GR=A.gradeRoles||DEF_GRADE_ROLES;
   const teamOpts=[...new Set([...DB.lists.design,...DB.lists.tooling,...DB.lists.support])].filter(p=>p&&p!=='-'&&p!=='All');
-  const q=uQ.toLowerCase();const L=DB.users.filter(x=>!q||`${x.code} ${x.name} ${x.position||''} ${x.grade||''}`.toLowerCase().includes(q));
+  const q=uQ.toLowerCase();const L=DB.users.filter(x=>!q||`${x.code} ${x.name} ${x.position||''} ${x.grade||''}`.toLowerCase().includes(q)).sort((a,b)=>{const g=x=>{const m=String(x.grade||'').match(/G(\d+)/i);return m?+m[1]:99;};return (a.demo?1:0)-(b.demo?1:0)||g(a)-g(b)||String(a.name||'').localeCompare(String(b.name||''));});
   const demoN=DB.users.filter(x=>x.demo&&x.active).length;
   return `<h1>จัดการผู้ใช้</h1><p class="sub">ลงทะเบียนผู้ใช้ กำหนดระดับ ตำแหน่ง และสิทธิ์ · รีเซ็ต PIN · ปลดล็อก · ประวัติการเข้าใช้</p>
   <div class="card" id="uForm"><h3 id="uTitle">${uEdit?'แก้ไขผู้ใช้ '+esc(uEdit):'เพิ่มผู้ใช้'}</h3>
