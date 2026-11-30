@@ -1444,7 +1444,9 @@ function vData(){
   </div><div id="dmsg" class="mt"></div>`;
 }
 function stamp(){const d=new Date();return `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`;}
-function download(blob,name){try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);toast('กำลังดาวน์โหลด '+name);return true;}catch(e){toast('ดาวน์โหลดไม่ได้ – เปิดไฟล์ HTML ในเบราว์เซอร์โดยตรง');return false;}}
+let DLC=null;try{if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{DLC=d;}).catch(()=>{});}catch(e){}
+function download(blob,name){if(DLC){DLC.save({filename:name,data:blob}).then(()=>toast('บันทึกไฟล์ '+name+' แล้ว')).catch(e=>toast(e&&e.code==='declined'?'ยกเลิกการบันทึกไฟล์':'บันทึกไฟล์ไม่ได้ ('+(e&&e.code||'error')+')'));return true;}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);toast('กำลังดาวน์โหลด '+name);return true;}catch(e){toast('ดาวน์โหลดไม่ได้ – เปิดไฟล์ HTML ในเบราว์เซอร์โดยตรง');return false;}}
 function exportX(rows){
   if(!rows.length){toast('ไม่มีข้อมูล');return;}
   const data=rows.slice().sort((a,b)=>a.ord-b.ord).map(j=>{const o={};XCOLS.forEach(([k,h])=>{let v=j[k];
