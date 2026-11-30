@@ -402,6 +402,7 @@ html.dark .plate,html.dark .seg label:has(input:checked) em{background:#2a5298;c
 .thm{border:1px solid #c5d1e4;background:#fff;border-radius:6px;padding:4px 8px;cursor:pointer;font-size:16px;line-height:1.4;color:var(--brand)}
 .thm:hover{background:var(--accent-soft)}
 </style>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 </head>
 <body>
 <header class="top">
@@ -464,8 +465,101 @@ function secOpts(v){const L=[...new Set([...DB.lists.section,...(v&&!DB.lists.se
 /* ===== storage ===== */
 let DB=null,storageOK=true;
 function fresh(){return {jobs:SEED.map((j,i)=>({id:'s'+i,ord:i,...j,log:[]})),lists:JSON.parse(JSON.stringify(DEF_LISTS)),recorder:'',source:SEED_NAME,loadedAt:new Date().toISOString(),backupAt:''};}
-function load(){try{const s=localStorage.getItem(KEY);DB=s?JSON.parse(s):null;}catch(e){storageOK=false;}if(!DB||!Array.isArray(DB.jobs))DB=fresh();DB.lists={...JSON.parse(JSON.stringify(DEF_LISTS)),...(DB.lists||{})};}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(DB));storageOK=true;}catch(e){storageOK=false;toast('⚠ บันทึกลงเครื่องไม่ได้ – กรุณาสำรองข้อมูล');}}
+function load(){if(REMOTE){DB=fresh();DB.lists={...JSON.parse(JSON.stringify(DEF_LISTS)),...(DB.lists||{})};return;}try{const s=localStorage.getItem(KEY);DB=s?JSON.parse(s):null;}catch(e){storageOK=false;}if(!DB||!Array.isArray(DB.jobs))DB=fresh();DB.lists={...JSON.parse(JSON.stringify(DEF_LISTS)),...(DB.lists||{})};}
+function save(){if(REMOTE){rtQueue();return;}try{localStorage.setItem(KEY,JSON.stringify(DB));storageOK=true;}catch(e){storageOK=false;toast('⚠ บันทึกลงเครื่องไม่ได้ – กรุณาสำรองข้อมูล');}}
+
+/* ===== Shared database (Supabase) ===== */
+const SUPA={url:'https://zzqdbpxvjtregxwuqnbg.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inp6cWRicHh2anRyZWd4d3VxbmJnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwMjMxNTEsImV4cCI6MjExMTU5OTE1MX0.jvUgSEbiP6t0fAu6CD_7R0Chotdu1LV_FKUqnTQXt94'};
+const REMOTE=/^https:\/\//.test(SUPA.url)&&SUPA.key.length>20;
+const KV_KEYS=['lists','procMap','sla','authCfg','ordLink','orders','ordersName'];
+let RT={token:null,since:null,snapJ:new Map(),snapK:new Map(),snapU:new Map(),busy:false,pending:false,timer:null,poll:null,ch:null,dirtyView:false,online:true,boot:false};
+async function rpc(fn,args){
+  const r=await fetch(`${SUPA.url}/rest/v1/rpc/${fn}`,{method:'POST',headers:{apikey:SUPA.key,Authorization:'Bearer '+SUPA.key,'Content-Type':'application/json'},body:JSON.stringify(args||{})});
+  const t=await r.text();let d=null;try{d=t?JSON.parse(t):null;}catch(e){}
+  if(!r.ok){const m=(d&&(d.message||d.hint))||t||r.status;const err=new Error(String(m));err.code=m;throw err;}
+  return d;}
+function rtErr(e){const m=String(e&&e.message||e);
+  if(/SESSION_EXPIRED|ACCOUNT_DISABLED/.test(m)){rtStop();try{localStorage.removeItem('pt-token');}catch(_){}ME=null;renderShell();toast(/DISABLED/.test(m)?'บัญชีถูกปิดหรือล็อก – ออกจากระบบแล้ว':'หมดเวลาเข้าสู่ระบบ กรุณาเข้าใหม่');return;}
+  if(/NO_PERMISSION/.test(m)){toast('⚠ คุณไม่มีสิทธิ์บันทึกรายการนี้');return;}
+  if(/Failed to fetch|NetworkError|Load failed/.test(m)){if(RT.online)toast('⚠ เชื่อมต่อฐานข้อมูลไม่ได้ – จะลองใหม่อัตโนมัติ');RT.online=false;setNetChip();return;}
+  toast('⚠ บันทึกไม่สำเร็จ: '+m.slice(0,120));}
+function setNetChip(){const el=document.getElementById('netChip');if(!el)return;el.textContent=RT.online?'● ออนไลน์':'● ออฟไลน์';el.style.color=RT.online?'var(--ok)':'var(--bad)';el.title=RT.online?'เชื่อมต่อฐานข้อมูลกลางแล้ว ข้อมูลอัปเดตอัตโนมัติ':'ยังเชื่อมต่อไม่ได้ – การแก้ไขจะถูกส่งเมื่อกลับมาออนไลน์';}
+const jstr=o=>JSON.stringify(o);
+const userData=u=>{const c={...u};delete c.pin;delete c.code;return c;};
+function rtSnapAll(){RT.snapJ=new Map(DB.jobs.map(j=>[j.id,jstr(j)]));RT.snapK=new Map(KV_KEYS.map(k=>[k,jstr(DB[k]??null)]));RT.snapU=new Map(DB.users.map(u=>[u.code,jstr(u)]));}
+function rtApplyLoad(d,keepLocal){
+  const L=keepLocal||{};
+  DB.jobs=(d.jobs||[]).sort((a,b)=>(a.ord||0)-(b.ord||0));
+  KV_KEYS.forEach(k=>{if(d.kv&&k in d.kv)DB[k]=d.kv[k];});
+  DB.lists={...JSON.parse(JSON.stringify(DEF_LISTS)),...(DB.lists||{})};
+  DB.users=d.users||[];DB.loginLog=d.loginLog||[];
+  DB.source='ฐานข้อมูลกลาง';DB.loadedAt=d.now;RT.since=d.now;
+  ensureUsers();rtSnapAll();}
+async function rtLoad(){const d=await rpc('pt_load',{p_token:RT.token});rtApplyLoad(d);return d;}
+/* push local changes (called from save) */
+function rtQueue(){if(!REMOTE||!RT.token)return;RT.pending=true;clearTimeout(RT.timer);RT.timer=setTimeout(rtPush,250);}
+async function rtPush(){
+  if(RT.busy){RT.timer=setTimeout(rtPush,300);return;}
+  if(!RT.token||!RT.pending)return;RT.busy=true;RT.pending=false;
+  try{
+    const me=meUser();const can=r=>me&&me.roles.includes(r);
+    const jobs=[],dels=[];const ids=new Set();
+    DB.jobs.forEach(j=>{ids.add(j.id);const s=jstr(j);if(RT.snapJ.get(j.id)!==s)jobs.push([j,s]);});
+    RT.snapJ.forEach((_,id)=>{if(!ids.has(id))dels.push(id);});
+    if(jobs.length){await rpc('pt_save_jobs',{p_token:RT.token,p_jobs:jobs.map(x=>x[0])});jobs.forEach(([j,s])=>RT.snapJ.set(j.id,s));}
+    for(const id of dels){await rpc('pt_delete_job',{p_token:RT.token,p_id:id});RT.snapJ.delete(id);}
+    const kv={};KV_KEYS.forEach(k=>{const s=jstr(DB[k]??null);if(RT.snapK.get(k)!==s){kv[k]=DB[k]??null;RT.snapK.set(k,s);}});
+    if(Object.keys(kv).length&&(can('admin')||can('supervisor'))){if('authCfg' in kv&&!can('admin'))delete kv.authCfg;if(Object.keys(kv).length)await rpc('pt_set_kv',{p_token:RT.token,p_kv:kv});}
+    if(can('admin')){const codes=new Set();
+      for(const u of DB.users){codes.add(u.code);const s=jstr(u);const old=RT.snapU.get(u.code);if(old===s)continue;
+        const oldPin=old?JSON.parse(old).pin:undefined;
+        await rpc('pt_save_user',{p_token:RT.token,p_user:{code:u.code,...userData(u)},p_pin:u.pin&&u.pin!==oldPin?u.pin:null});RT.snapU.set(u.code,s);}
+      for(const c of [...RT.snapU.keys()])if(!codes.has(c)){await rpc('pt_delete_user',{p_token:RT.token,p_code:c});RT.snapU.delete(c);}}
+    else DB.users.forEach(u=>RT.snapU.set(u.code,jstr(u)));
+    if(!RT.online){RT.online=true;setNetChip();}
+    rtPing();
+  }catch(e){RT.pending=true;rtErr(e);setTimeout(rtPush,8000);}
+  finally{RT.busy=false;}}
+/* pull others' changes */
+async function rtPull(){
+  if(!RT.token||RT.busy||RT.pending)return;
+  try{const d=await rpc('pt_changes',{p_token:RT.token,p_since:RT.since});RT.since=d.now;if(!RT.online){RT.online=true;setNetChip();}
+    let n=0;const openId=cur&&cur.id;let openHit=false;
+    (d.jobs||[]).forEach(j=>{const s=jstr(j);if(RT.snapJ.get(j.id)===s)return;const i=DB.jobs.findIndex(x=>x.id===j.id);if(i>=0)DB.jobs[i]=j;else DB.jobs.push(j);RT.snapJ.set(j.id,s);n++;if(j.id===openId)openHit=true;});
+    Object.entries(d.kv||{}).forEach(([k,v])=>{
+      if(k.startsWith('deleted:')){const id=k.slice(8);if(DB.jobs.some(x=>x.id===id)){DB.jobs=DB.jobs.filter(x=>x.id!==id);RT.snapJ.delete(id);n++;}return;}
+      if(k.startsWith('deletedUser:')){const c=k.slice(12);if(DB.users.some(x=>x.code===c)){DB.users=DB.users.filter(x=>x.code!==c);RT.snapU.delete(c);n++;}return;}
+      if(KV_KEYS.includes(k)){const s=jstr(v);if(RT.snapK.get(k)!==s){DB[k]=v;RT.snapK.set(k,s);n++;}}});
+    (d.users||[]).forEach(u=>{const i=DB.users.findIndex(x=>x.code===u.code);const nu={...(i>=0?DB.users[i]:{}),...u};delete nu.pin;
+      const s=jstr(nu);if(RT.snapU.get(u.code)===s)return;if(i>=0)DB.users[i]=nu;else DB.users.push(nu);RT.snapU.set(u.code,s);n++;});
+    if(!n)return;ORD_CACHE=null;
+    const me=meUser();if(!me||!me.active||me.locked){rtErr(new Error('ACCOUNT_DISABLED'));return;}
+    if(openHit)toast('มีคนอื่นเพิ่งแก้ไขงานที่เปิดอยู่ – ปิดแล้วเปิดใหม่เพื่อดูข้อมูลล่าสุด');
+    rtRefreshView();
+  }catch(e){rtErr(e);}}
+function rtRefreshView(){const a=document.activeElement;
+  if(!$('#modal').hidden||document.querySelector('.dlg')||(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.closest('#main'))){RT.dirtyView=true;return;}
+  RT.dirtyView=false;const y=scrollY;route();scrollTo(0,y);}
+function rtPing(){try{if(RT.ch)RT.ch.send({type:'broadcast',event:'chg',payload:{t:Date.now()}});}catch(e){}}
+function rtStart(){
+  rtStop();RT.poll=setInterval(()=>{rtPull();if(RT.dirtyView)rtRefreshView();},12000);
+  try{if(window.supabase&&!RT.ch){const c=window.supabase.createClient(SUPA.url,SUPA.key,{auth:{persistSession:false}});RT.ch=c.channel('pt-job-request',{config:{broadcast:{self:false}}}).on('broadcast',{event:'chg'},()=>setTimeout(rtPull,300)).subscribe();}}catch(e){}
+  document.addEventListener('visibilitychange',rtVis);}
+function rtVis(){if(document.visibilityState==='visible')rtPull();}
+function rtStop(){clearInterval(RT.poll);RT.poll=null;document.removeEventListener('visibilitychange',rtVis);}
+/* first run: copy this browser's data (or the built-in data) into the empty database */
+async function rtBootstrap(){
+  let local=null;try{const s=localStorage.getItem(KEY);local=s?JSON.parse(s):null;}catch(e){}
+  const src=local&&Array.isArray(local.jobs)&&local.jobs.length?local:fresh();
+  if(!(await askDialog(`<p>ฐานข้อมูลกลางยังว่างอยู่</p><p>อัปโหลดข้อมูลตั้งต้น <b>${src.jobs.length}</b> งาน${local?' (จากข้อมูลที่บันทึกไว้ในเบราว์เซอร์เครื่องนี้)':''} ขึ้นฐานข้อมูลกลาง?</p><p class="m">ทำครั้งเดียว หลังจากนี้ทุกคนใช้ข้อมูลชุดเดียวกัน</p>`,'อัปโหลด')))return false;
+  const kv={};KV_KEYS.forEach(k=>{if(src[k]!=null)kv[k]=src[k];});
+  for(let i=0;i<src.jobs.length;i+=150){const part=src.jobs.slice(i,i+150);
+    if(i===0)await rpc('pt_bootstrap',{p_token:RT.token,p_jobs:part,p_kv:kv});else await rpc('pt_save_jobs',{p_token:RT.token,p_jobs:part});}
+  await rtLoad();toast(`อัปโหลดแล้ว ${src.jobs.length} งาน`);return true;}
+async function rtAfterLogin(u){
+  await rtLoad();ME=u.code;
+  if(!DB.jobs.length&&meUser()&&meUser().roles.includes('admin'))await rtBootstrap();
+  rtStart();}
 
 /* ===== helpers ===== */
 const $=s=>document.querySelector(s);
@@ -1477,6 +1571,7 @@ function parseWorkbook(buf){
   return out;
 }
 AFTER.data=()=>{
+  if(REMOTE){['#iX','#rJ','#rS'].forEach(id=>{const el=$(id);if(el){const c=el.closest('.card');if(c)c.hidden=true;}});}
   if(!has('admin')){['#iX','#iO','#rJ','#rS'].forEach(id=>{const el=$(id);if(el){const c=el.closest('.card');if(c)c.hidden=true;}});}
   $('#xAll').onclick=()=>exportX(DB.jobs);
   $('#xFil').onclick=()=>exportX(filtered());
@@ -1793,12 +1888,12 @@ function weakPin(pin,code){
   return '';
 }
 function ensureUsers(){
-  if(!Array.isArray(DB.users)){DB.users=DEMO_USERS.map(u=>({...u,pin:hashPin(u.code,DEMO_PIN),active:true,mustChange:false,fails:0,locked:false,demo:true,created:new Date().toISOString(),lastLogin:''}));}
+  if(!Array.isArray(DB.users)){DB.users=REMOTE?[]:DEMO_USERS.map(u=>({...u,pin:hashPin(u.code,DEMO_PIN),active:true,mustChange:false,fails:0,locked:false,demo:true,created:new Date().toISOString(),lastLogin:''}));}
   if(!Array.isArray(DB.loginLog))DB.loginLog=[];
   if(!DB.authCfg)DB.authCfg={idleMin:15};
   DB.authCfg={maxFail:5,pinLen:'4-6',forceChange:true,gradeRoles:JSON.parse(JSON.stringify(DEF_GRADE_ROLES)),...DB.authCfg};
   if(!Array.isArray(DB.authCfg.seededCodes))DB.authCfg.seededCodes=DB.authCfg.realSeeded?['19745','11568','18227','00342','20253','16214','20548']:[];
-  REAL_USERS.forEach(u=>{if(DB.authCfg.seededCodes.includes(u.code))return;DB.authCfg.seededCodes.push(u.code);if(!DB.users.some(x=>x.code===u.code))DB.users.push({...u,roles:u.roles||gradeRoles(u.grade,u.team),pin:hashPin(u.code,INIT_PIN),active:true,mustChange:true,fails:0,locked:false,demo:false,created:new Date().toISOString(),lastLogin:''});});DB.authCfg.realSeeded=true;
+  if(!REMOTE)REAL_USERS.forEach(u=>{if(DB.authCfg.seededCodes.includes(u.code))return;DB.authCfg.seededCodes.push(u.code);if(!DB.users.some(x=>x.code===u.code))DB.users.push({...u,roles:u.roles||gradeRoles(u.grade,u.team),pin:hashPin(u.code,INIT_PIN),active:true,mustChange:true,fails:0,locked:false,demo:false,created:new Date().toISOString(),lastLogin:''});});DB.authCfg.realSeeded=true;
 }
 let ME=null,lastAct=Date.now();
 function meUser(){return ME&&DB.users.find(u=>u.code===ME);}
@@ -1816,7 +1911,7 @@ function editLevel(j){
 }
 function logLogin(code,ok,why){DB.loginLog.unshift({at:new Date().toISOString(),code,ok,why:why||''});DB.loginLog=DB.loginLog.slice(0,300);}
 function startSession(code){ME=code;lastAct=Date.now();try{sessionStorage.setItem('pt-session',code);}catch(e){}}
-function logout(msg){ME=null;try{sessionStorage.removeItem('pt-session');}catch(e){}$('#modal').hidden=true;cur=null;renderShell();if(msg)toast(msg);}
+function logout(msg){if(REMOTE){const t=RT.token;RT.token=null;rtStop();try{localStorage.removeItem('pt-token');}catch(e){}if(t)rpc('pt_logout',{p_token:t}).catch(()=>{});}ME=null;try{sessionStorage.removeItem('pt-session');}catch(e){}$('#modal').hidden=true;cur=null;renderShell();if(msg)toast(msg);}
 ['mousemove','keydown','click','touchstart','scroll'].forEach(ev=>document.addEventListener(ev,()=>{lastAct=Date.now();},{passive:true}));
 setInterval(()=>{if(ME&&Date.now()-lastAct>(DB.authCfg.idleMin||15)*60000)logout(`ออกจากระบบอัตโนมัติ (ไม่ได้ใช้งาน ${DB.authCfg.idleMin} นาที)`);},15000);
 
@@ -1830,7 +1925,7 @@ function loginView(){
   let body='';
   if(lgStage==='code')body=`<input id="lgCode" inputmode="numeric" autocomplete="off" placeholder="รหัสพนักงาน" value="${esc(lgCode)}" class="bigin">
     <button class="btn pri wide" id="lgNext">ถัดไป</button>`;
-  if(lgStage==='pin')body=`<p class="lhi">สวัสดี <b>${esc(u?u.name:'')}</b> · <a href="#" id="lgBack">ไม่ใช่ฉัน</a></p>${dots(lgPin.length)}${pad}<button class="btn pri wide" id="lgGo">เข้าสู่ระบบ</button>`;
+  if(lgStage==='pin')body=`<p class="lhi">สวัสดี <b>${esc(u?u.name:lgCode)}</b> · <a href="#" id="lgBack">ไม่ใช่ฉัน</a></p>${dots(lgPin.length)}${pad}<button class="btn pri wide" id="lgGo">เข้าสู่ระบบ</button>`;
   if(lgStage==='new'||lgStage==='confirm')body=`<p class="lhi">${lgStage==='new'?'ตั้ง PIN ใหม่':'ยืนยัน PIN ใหม่อีกครั้ง'}</p>${dots(lgPin.length)}${pad}<button class="btn pri wide" id="lgGo">${lgStage==='new'?'ถัดไป':'ยืนยัน'}</button>`;
   const demos=DB.users.filter(x=>x.demo&&x.active);
   return `<div class="login"><div class="lbox">
@@ -1846,7 +1941,7 @@ function bindLogin(){
   const set=()=>{renderShell();};
   if($('#lgDemoT'))$('#lgDemoT').onclick=()=>{lgDemo=!lgDemo;set();};
   if($('#lgCode')){$('#lgCode').focus();$('#lgCode').onkeydown=e=>{if(e.key==='Enter')$('#lgNext').click();};
-    $('#lgNext').onclick=()=>{lgCode=$('#lgCode').value.trim();const u=DB.users.find(x=>x.code===lgCode);
+    $('#lgNext').onclick=()=>{lgCode=$('#lgCode').value.trim();if(REMOTE){if(!lgCode){lgMsg='กรอกรหัสพนักงาน';return set();}lgMsg='';lgPin='';lgStage='pin';return set();}const u=DB.users.find(x=>x.code===lgCode);
       if(!u){lgMsg='ไม่พบรหัสพนักงานนี้';logLogin(lgCode,false,'ไม่พบรหัส');save();return set();}
       if(!u.active){lgMsg='บัญชีนี้ถูกปิดใช้งาน ติดต่อผู้ดูแลระบบ';return set();}
       if(u.locked){lgMsg='บัญชีถูกล็อกเพราะกรอก PIN ผิดหลายครั้ง ติดต่อหัวหน้างานหรือผู้ดูแลระบบเพื่อปลดล็อก';return set();}
@@ -1857,7 +1952,21 @@ function bindLogin(){
     document.querySelectorAll('.pdots i').forEach((d,i)=>d.classList.toggle('on',i<lgPin.length));const n=document.querySelector('.login .note');if(n)n.remove();};
   document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>press(String(b.dataset.k)));
   document.onkeydown=e=>{if(ME||lgStage==='code')return;if(/^\d$/.test(e.key))press(e.key);else if(e.key==='Backspace')press('⌫');else if(e.key==='Enter'&&$('#lgGo'))$('#lgGo').click();};
-  if($('#lgGo'))$('#lgGo').onclick=()=>{
+  if($('#lgGo'))$('#lgGo').onclick=async()=>{
+    if(REMOTE){const b=$('#lgGo');
+      try{
+        if(lgStage==='pin'){if(lgPin.length<4){lgMsg='กรอก PIN อย่างน้อย 4 หลัก';return set();}b.disabled=true;b.textContent='กำลังตรวจสอบ…';
+          const r=await rpc('pt_login',{p_code:lgCode,p_hash:hashPin(lgCode,lgPin)});lgPin='';
+          if(r.error){lgMsg=r.error;return set();}
+          RT.token=r.token;try{localStorage.setItem('pt-token',r.token);}catch(e){}
+          if(r.user.mustChange){RT.newUser=r.user;lgStage='new';lgMsg='';return set();}
+          await rtAfterLogin(r.user);finishLogin(meUser());return;}
+        if(lgStage==='new'){const w=weakPin(lgPin,lgCode);if(w){lgMsg=w;lgPin='';return set();}lgNew=lgPin;lgPin='';lgStage='confirm';lgMsg='';return set();}
+        if(lgStage==='confirm'){if(lgPin!==lgNew){lgMsg='PIN ไม่ตรงกัน กรุณาตั้งใหม่';lgPin='';lgStage='new';return set();}b.disabled=true;
+          const r=await rpc('pt_set_pin',{p_token:RT.token,p_old:null,p_new:hashPin(lgCode,lgPin)});lgPin='';if(r.error){lgMsg=r.error;return set();}
+          await rtAfterLogin(RT.newUser);finishLogin(meUser());return;}
+      }catch(e){lgPin='';lgMsg='เชื่อมต่อฐานข้อมูลไม่ได้ ('+esc(String(e.message||e).slice(0,80))+') ลองใหม่อีกครั้ง';return set();}
+      return;}
     const u=DB.users.find(x=>x.code===lgCode);if(!u)return;
     if(lgStage==='pin'){
       if(lgPin.length<4){lgMsg='กรอก PIN อย่างน้อย 4 หลัก';return set();}
@@ -1887,6 +1996,7 @@ function renderShell(){
   $('#who').innerHTML=`<button class="bell" id="bell" title="การแจ้งเตือน">🔔<span id="bellN" hidden></span></button>
     <span class="uchip"><b>${esc(u.name)}</b><small>${u.code} · ${u.roles.map(r=>ROLES[r]).join(', ')}</small></span>
     <button class="btn sm" id="myPin">เปลี่ยน PIN</button><button class="btn sm" id="lgOut">ออกจากระบบ</button>`;
+  if(REMOTE&&!$('#netChip'))$('#who').insertAdjacentHTML('afterbegin','<span id="netChip" style="font-size:12px;font-weight:600;margin-right:4px;white-space:nowrap"></span>');setNetChip();
   $('#lgOut').onclick=()=>logout('ออกจากระบบแล้ว');
   $('#myPin').onclick=pinDialog;
   $('#bell').onclick=e=>{e.stopPropagation();toggleNotif();};
@@ -1898,6 +2008,7 @@ function pinDialog(){
   d.innerHTML=`<div class="box"><h3 style="margin:0 0 8px">เปลี่ยน PIN</h3><div style="display:grid;gap:8px"><label>PIN ปัจจุบัน<input type="password" inputmode="numeric" id="p0"></label><label>PIN ใหม่ (4–6 หลัก)<input type="password" inputmode="numeric" id="p1"></label><label>ยืนยัน PIN ใหม่<input type="password" inputmode="numeric" id="p2"></label></div><div id="pm"></div><div class="actions"><button class="btn" data-a="0">ยกเลิก</button><button class="btn pri" data-a="1">บันทึก PIN</button></div></div>`;
   document.body.appendChild(d);d.querySelector('#p0').focus();
   d.onclick=e=>{const a=e.target.dataset.a;if(a==='0')d.remove();if(a==='1'){const p0=d.querySelector('#p0').value,p1=d.querySelector('#p1').value,p2=d.querySelector('#p2').value;const msg=t=>d.querySelector('#pm').innerHTML=`<div class="note bad mt">${t}</div>`;
+    if(REMOTE){const w=weakPin(p1,u.code);if(w)return msg(w);if(p1!==p2)return msg('PIN ใหม่ไม่ตรงกัน');rpc('pt_set_pin',{p_token:RT.token,p_old:hashPin(u.code,p0),p_new:hashPin(u.code,p1)}).then(r=>{if(r.error)return msg(r.error);d.remove();toast('เปลี่ยน PIN แล้ว');}).catch(e=>msg('บันทึกไม่ได้: '+esc(e.message)));return;}
     if(hashPin(u.code,p0)!==u.pin)return msg('PIN ปัจจุบันไม่ถูกต้อง');const w=weakPin(p1,u.code);if(w)return msg(w);if(p1!==p2)return msg('PIN ใหม่ไม่ตรงกัน');
     u.pin=hashPin(u.code,p1);u.demo=false;logLogin(u.code,true,'เปลี่ยน PIN');save();d.remove();toast('เปลี่ยน PIN แล้ว');}};
 }
@@ -2094,8 +2205,13 @@ function applyLevel(mb,lvl){
   const h=mb.querySelector('h2');if(h&&note)h.insertAdjacentHTML('afterend',`<div class="note" style="margin:4px 0 8px">🔒 ${note}</div>`);
 }
 
-load();ensureUsers();try{const sc=sessionStorage.getItem('pt-session');if(sc&&DB.users.some(u=>u.code===sc&&u.active&&!u.locked))ME=sc;}catch(e){}
-renderShell();
+load();ensureUsers();
+if(REMOTE){let tk=null;try{tk=localStorage.getItem('pt-token');}catch(e){}
+  if(tk){RT.token=tk;document.querySelector('.app').hidden=true;$('#loginBox').hidden=false;$('#loginBox').innerHTML='<div class="login"><div class="lbox"><p class="m">กำลังโหลดข้อมูล…</p></div></div>';
+    rtLoad().then(d=>{ME=d.me.code;startSession(ME);rtStart();renderShell();}).catch(e=>{RT.token=null;try{localStorage.removeItem('pt-token');}catch(_){}renderShell();if(!/SESSION_EXPIRED|ACCOUNT_DISABLED/.test(String(e.message)))toast('⚠ เชื่อมต่อฐานข้อมูลไม่ได้');});}
+  else renderShell();}
+else{try{const sc=sessionStorage.getItem('pt-session');if(sc&&DB.users.some(u=>u.code===sc&&u.active&&!u.locked))ME=sc;}catch(e){}
+renderShell();}
 
 /* theme */
 function setTheme(d){document.documentElement.classList.toggle('dark',d);const b=document.getElementById('thm');if(b){b.textContent=d?'☀️':'🌙';b.title=d?'เปลี่ยนเป็นโหมดกลางวัน':'เปลี่ยนเป็นโหมดกลางคืน';}try{localStorage.setItem('pt-theme',d?'dark':'light');}catch(e){}}
