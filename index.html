@@ -570,12 +570,13 @@ const curMonth=()=>MONTHS[new Date().getMonth()];
 function fmtT(iso){const d=new Date(iso);if(isNaN(d))return '–';return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${String(d.getFullYear()).slice(2)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;}
 function fmtD(s){if(!s)return '–';const p=String(s).split('-');return p.length===3?`${p[2]}/${p[1]}/${p[0].slice(2)}`:esc(s);}
 function toast(t){const el=document.createElement('div');el.className='toast';el.textContent=t;document.body.appendChild(el);setTimeout(()=>el.remove(),3000);}
+function promptDialog(html,label,ok='ตกลง'){return new Promise(res=>{const d=document.createElement('div');d.className='dlg';d.innerHTML=`<div class="box">${html}<label style="display:block;margin-top:8px">${esc(label)}<textarea id="pdIn" rows="3" style="width:100%"></textarea></label><div class="actions"><button class="btn" data-a="0">ยกเลิก</button><button class="btn pri" data-a="1">${esc(ok)}</button></div></div>`;d.onclick=e=>{const a=e.target.dataset.a;if(a!==undefined){const v=d.querySelector('#pdIn').value;d.remove();res(a==='1'?v:null);}};document.body.appendChild(d);setTimeout(()=>{const t=d.querySelector('#pdIn');if(t)t.focus();},50);});}
 function askDialog(html,ok='ตกลง'){return new Promise(res=>{const d=document.createElement('div');d.className='dlg';d.innerHTML=`<div class="box">${html}<div class="actions"><button class="btn" data-a="0">ยกเลิก</button><button class="btn pri" data-a="1">${esc(ok)}</button></div></div>`;d.onclick=e=>{const a=e.target.dataset.a;if(a!==undefined){d.remove();res(a==='1');}};document.body.appendChild(d);});}
 const isOpen=j=>j.status!=='Finished';
 const needsScreen=j=>j.screen==='pending'||j.screen==='returned';
 const isActive=j=>j.status==='In progress'&&!needsScreen(j);
 function overdue(j){return isActive(j)&&j.planDate&&j.planDate<todayStr();}
-function daysLeft(j){if(!j.planDate)return null;return Math.round((new Date(j.planDate)-new Date(todayStr()))/864e5);}
+function daysLeft(j){if(!/^\d{4}-\d\d-\d\d/.test(j.planDate||""))return null;return Math.round((new Date(j.planDate)-new Date(todayStr()))/864e5);}
 function achOf(ss){const f=SUBST.find(s=>s[0]===ss);return f?f[1]:ss==='Cancel'?1:0;}
 function statusOf(ss){return ss==='10 Finished'||ss==='Cancel'?'Finished':ss==='Pending'?'Pending':'In progress';}
 function regLabel(r){return String(r)==='2025'?'2025 (ยกมา)':`${MONTH_TH[r]||r} ${String(DATA_YEAR+543).slice(2)}`;}
@@ -1063,7 +1064,7 @@ function vList(){
     <select id="fsub">${opts(SUBSTATUSES,f.sub,'ทุก Sub Status')}</select>
     <select id="flv">${opts(L.lv,f.lv,'ทุก Job LV.')}</select>
     <select id="fdesign">${opts(L.design,f.design,'ทุก Design Team')}</select>
-    <select id="ftooling">${opts(L.tooling,f.tooling,'ทุก Tooling Team')}</select>
+    <select id="ftooling">${opts(toolOpts(L.tooling),f.tooling,'ทุก Tooling Team')}</select>
     <input id="fproc" list="fprocdl" value="${esc(f.proc||'')}" autocomplete="off" placeholder="${f.dept?'Process ของ Department นี้':'ทุก Process'} – พิมพ์ค้นหา" style="min-width:200px"><datalist id="fprocdl">${procSugg(f.dept).map(p=>`<option value="${esc(p)}">`).join('')}</datalist>
     <select id="fsort">${[['plan','เรียง: กำหนดเสร็จใกล้สุด'],['new','เรียง: ลงทะเบียนล่าสุด'],['action','เรียง: อัปเดตล่าสุด'],['ach','เรียง: ความคืบหน้าน้อยสุด'],['no','เรียง: Request No.']].map(([v,t])=>`<option value="${v}" ${f.sort===v?'selected':''}>${t}</option>`).join('')}</select>
   </div>
@@ -1142,7 +1143,7 @@ function jobFields(j,isNew){
     <label>Job Type<input data-f="jobType" value="${esc(j.jobType)}" placeholder="เช่น D-I-A"><div class="jt" id="jtc">${JOBTYPE_CODES.map(([c,t])=>`<label><input type="checkbox" value="${c}" ${codes.includes(c)?'checked':''}>${c} ${t}</label>`).join('')}</div></label>
     <label class="full"><span>Detail (รายละเอียดงาน) <b class="req">*</b></span><textarea data-f="detail">${esc(j.detail)}</textarea></label>
     ${S('design','Design Team',L.design)}
-    ${S('tooling','Tooling Team',L.tooling)}
+    ${S('tooling','Tooling Team',toolOpts(L.tooling))}
     ${S('support','Support By',L.support)}
     <label>SS. Finish Plan<input type="date" data-f="planDate" value="${esc(j.planDate)}"></label>
   </div>`;
@@ -1253,7 +1254,7 @@ function vScreen(){
 }
 function screenForm(j){
   const L=DB.lists;const sc=scoreOf(j);
-  const pick=(k,list)=>`<select data-s="${k}">${['','...'].slice(0,1).map(()=>`<option value="">–</option>`).join('')}${[...new Set([...list,...(j[k]&&!list.includes(j[k])?[j[k]]:[])])].map(p=>`<option value="${esc(p)}" ${j[k]===p?'selected':''}>${esc(p)}${p!=='-'&&p!=='All'?(()=>{const q=personQueue(p);return ` (${q.n} งาน · คิวงาน ~${q.days} วัน)`})():''}</option>`).join('')}</select>`;
+  const pick=(k,list)=>`<select data-s="${k}">${['','...'].slice(0,1).map(()=>`<option value="">–</option>`).join('')}${[...new Set([...list,...(j[k]&&!list.includes(j[k])?[j[k]]:[])])].map(p=>`<option value="${esc(p)}" ${j[k]===p?'selected':''}>${esc(p)}${p===OPEN_T?' – ให้ทีม Tooling เลือกรับเอง':''}${p!=='-'&&p!=='All'&&p!==OPEN_T?(()=>{const q=personQueue(p);return ` (${q.n} งาน · คิวงาน ~${q.days} วัน)`})():''}</option>`).join('')}</select>`;
   const codes=String(j.jobType||'').split('-');
   const plus=d=>{const t=new Date();t.setDate(t.getDate()+d);return `${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`;};
   return `<div class="card" id="scrF">
@@ -1289,7 +1290,7 @@ function screenForm(j){
     <h4 class="h4">4. มอบหมายงาน <b class="req">*</b> <span class="m" style="font-weight:400">ในวงเล็บ = งานที่ค้าง · คิวงาน = วันทำงานที่ต้องใช้ตามเป้าหมาย (ประมาณ)</span></h4>
     <div class="g4">
       <label>Design Team${pick('design',L.design)}</label>
-      <label>Tooling Team${pick('tooling',L.tooling)}</label>
+      <label>Tooling Team${pick('tooling',toolOpts(L.tooling))}</label>
       <label>Support By${pick('support',L.support)}</label>
       <label><span>SS. Finish Plan <b class="req">*</b></span><input type="date" data-s="planDate" value="${esc(j.planDate)}">
         <span class="row" style="gap:4px">${[7,14,30].map(d=>`<button type="button" class="btn sm" data-plus="${plus(d)}">+${d} วัน</button>`).join('')}</span></label>
@@ -1356,6 +1357,7 @@ AFTER.screen=()=>{
     }else if((j.screenNote||'').length<5)miss.push('หมายเหตุ / เหตุผล');
     if(miss.length){$('#smsg').innerHTML=`<div class="note bad">ยังขาด: ${miss.join(', ')}</div>`;return;}
     if(dec==='accept'){Object.assign(j,{screen:'done',screenedBy:who,screenedAt:todayStr(),subStatus:'01 Req. Analysis',ach:.1,status:'In progress',actionDate:todayStr()});
+      if(j.tooling===OPEN_T)j.toolOpenAt=todayStr();
       addLog(j,`คัดกรอง: รับงาน · ${ROUTES[j.route][0]} · ${j.lv} · ${j.difficulty} (${j.score}) · ${j.subJob} · ${j.design}/${j.tooling} · กำหนด ${fmtD(j.planDate)}`);}
     if(dec==='return'){Object.assign(j,{screen:'returned',screenedBy:who,screenedAt:todayStr()});addLog(j,'ส่งกลับขอข้อมูลเพิ่ม: '+j.screenNote);}
     if(dec==='reject'){Object.assign(j,{screen:'rejected',screenedBy:who,screenedAt:todayStr(),subStatus:'Cancel',status:'Finished',ach:1,actionDate:todayStr(),finMonth:curMonth()});addLog(j,'ไม่รับงาน: '+j.screenNote);}
@@ -1468,7 +1470,7 @@ function renderJob(){
     <label>เวลาขึ้นรูป / ซ่อม (วัน)<input type="number" min="0" step="0.5" data-f="fabDays" value="${esc(j.fabDays||'')}" placeholder="${cfg().fabDefault}"></label>
     <label>Supplier lead time (วัน)<input type="number" min="0" data-f="supplierDays" value="${esc(j.supplierDays||'')}" placeholder="${cfg().supplier}"></label></div>
     ${isActive(j)?`<h4 class="h4">กำหนดการที่เหลือ (คำนวณจากขั้นปัจจุบัน)</h4>${scheduleList(planSchedule(j,todayStr(),j.subStatus),j.planDate,j.needDate)}${editLevel(j)==='full'?'<div class="actions"><button class="btn sm" id="useSch2">ใช้วันคาดว่าเสร็จเป็น SS. Finish Plan</button></div>':''}`:''}</div>`:''}
-  <div class="sec"><h4>การคัดกรอง (หัวหน้างาน)</h4>${screenSummary(j)}</div>
+  <div class="sec"><h4>การคัดกรอง (หัวหน้างาน)</h4>${screenSummary(j)}${j.tooling===OPEN_T&&!needsScreen(j)?`<div class="note mt">🙋 งานนี้เปิดให้ทีม Tooling เลือกรับเอง · รอมาแล้ว ${Math.round(openWait(j)*10)/10} วันทำงาน${isToolMember()?` <button class="btn sm pri" id="jClaim">รับงานนี้</button>`:''}</div>`:''}${j.tooling&&j.tooling===myTeam()&&j.toolClaimedAt&&isToolMember()&&(isActive(j)||j.status==='Pending')?`<div class="note mt">คุณรับงานนี้เองเมื่อ ${fmtT(j.toolClaimedAt)} <button class="btn sm" id="jRel">ปล่อยงานคืน</button></div>`:''}</div>
   <div class="sec"><h4>ข้อมูลงาน</h4>${jobFields(j,false)}
     <div class="g4 mt"><label>Action Date (อัปเดตล่าสุด)<input type="date" data-f="actionDate" value="${esc(j.actionDate)}"></label>
     <label>Finished Month<select data-f="finMonth">${opts(MONTHS,j.finMonth,'–')}</select></label></div>
@@ -1495,6 +1497,8 @@ function renderJob(){
   if($('#stGo'))$('#stGo').onclick=startWork;if($('#pzGo'))$('#pzGo').onclick=()=>pauseWork($('#pzR').value);
   bindTips(mb);
   bindCost(mb);bindCollab(mb,editLevel(cur));applyLevel(mb,editLevel(cur));
+  if($('#jClaim')){$('#jClaim').disabled=false;$('#jClaim').onclick=async()=>{const id=cur.id;$('#modal').hidden=true;cur=null;await claimTool(id);openJob(id);};}
+  if($('#jRel')){$('#jRel').disabled=false;$('#jRel').hidden=false;$('#jRel').onclick=releaseTool;}
 }
 function setSub(ss){
   readFields($('#mbox'),cur);if(!ss||cur.subStatus===ss)return;
@@ -1512,6 +1516,7 @@ function commitJob(msg,skip){
   if(!cur.no||!cur.detail){toast('Request No. และ Detail ต้องไม่ว่าง');return;}
   const i=DB.jobs.findIndex(x=>x.id===cur.id);
   const o=DB.jobs[i];const ch=['dept','cat','lv','design','tooling','planDate'].filter(k=>o[k]!==cur[k]);
+  if(cur.tooling===OPEN_T&&o.tooling!==OPEN_T){cur.toolOpenAt=todayStr();cur.toolClaimedAt='';cur.toolClaimedBy='';}
   if(ch.length&&!skip)addLog(cur,'แก้ไข: '+ch.map(k=>`${k} ${o[k]||'–'} → ${cur[k]||'–'}`).join(', '));
   DB.jobs[i]=cur;save();toast(msg);cur=JSON.parse(JSON.stringify(cur));renderJob();
 }
@@ -1608,7 +1613,7 @@ Assembly">${esc((procMap()[d]||[]).join('\n'))}</textarea></label>`).join('')}
     <label>ใช้ได้ทุก Department <span class="m" style="font-weight:400">(${(DB.lists.process||[]).length})</span><textarea data-pd="*" rows="7" placeholder="Process ที่มีในทุก Department">${esc((DB.lists.process||[]).join('\n'))}</textarea></label></div>
     <div class="actions"><button class="btn pri" id="pdSave">บันทึก Process</button></div></div>
   ${(()=>{const c=cfg();const N=(k,l)=>`<label>${l}<input type="number" min="0" step="0.5" data-sla="${k}" value="${c[k]}"></label>`;return `<div class="card mt"><h3>เป้าหมายแต่ละขั้นตอน (วันทำงาน)</h3>
-    <div class="g4">${N('designNormal','ออกแบบ – แบบธรรมดา')}${N('designHard','ออกแบบ – แบบยาก')}${N('quote','ได้ใบเสนอราคาหลังแบบเสร็จ')}${N('fabDefault','ขึ้นรูป / ซ่อม (ค่าเริ่มต้น)')}${N('supplier','Supplier lead time (ค่าเริ่มต้น)')}${N('approval','ผู้ร้องขออนุมัติ (ต่อครั้ง)')}${N('analysis','วิเคราะห์ความต้องการ')}${N('verify','ตรวจสอบ / ส่งมอบ')}${N('maxActive','ทำพร้อมกันได้สูงสุด (งาน/คน)')}${N('autoStartDays','เริ่มนับอัตโนมัติเมื่อรอเกิน (วัน, 0 = ปิด)')}</div>
+    <div class="g4">${N('designNormal','ออกแบบ – แบบธรรมดา')}${N('designHard','ออกแบบ – แบบยาก')}${N('quote','ได้ใบเสนอราคาหลังแบบเสร็จ')}${N('fabDefault','ขึ้นรูป / ซ่อม (ค่าเริ่มต้น)')}${N('supplier','Supplier lead time (ค่าเริ่มต้น)')}${N('approval','ผู้ร้องขออนุมัติ (ต่อครั้ง)')}${N('analysis','วิเคราะห์ความต้องการ')}${N('verify','ตรวจสอบ / ส่งมอบ')}${N('toolClaimMax','Tooling รับงานค้างได้สูงสุด (งาน/คน)')}${N('toolOpenAlert','เตือนหัวหน้าเมื่องานเปิดรับไม่มีคนรับ (วัน)')}${N('maxActive','ทำพร้อมกันได้สูงสุด (งาน/คน)')}${N('autoStartDays','เริ่มนับอัตโนมัติเมื่อรอเกิน (วัน, 0 = ปิด)')}</div>
     <div class="g4 mt"><label>วันหยุดประจำสัปดาห์<select id="slaW"><option value="sun" ${c.weekend==='sun'?'selected':''}>อาทิตย์</option><option value="satsun" ${c.weekend==='satsun'?'selected':''}>เสาร์ – อาทิตย์</option><option value="none" ${c.weekend==='none'?'selected':''}>ไม่มี (นับทุกวัน)</option></select></label>
     <label class="span2">วันหยุดบริษัท (1 วันต่อบรรทัด รูปแบบ 2026-12-31)<textarea id="slaH" rows="4">${esc(c.holidays.join('\n'))}</textarea></label></div>
     <p class="m">แบบธรรมดา / ยาก เลือกอัตโนมัติจากคะแนนคัดกรอง (ยาก = 10–12 คะแนน) และหัวหน้างานเปลี่ยนเองได้ · ใช้คำนวณกำหนดการ เตือนงานเกินเป้า และคิวงานของแต่ละคน</p>
@@ -1624,7 +1629,7 @@ AFTER.settings=()=>{
 };
 
 /* ===== TARGETS (SLA), WORKING-DAY CALENDAR, SCHEDULING ===== */
-const SLA_DEF={autoStartDays:0,maxActive:1,designNormal:3,designHard:7,quote:3,fabDefault:5,supplier:30,approval:2,analysis:1,verify:1,weekend:'sun',holidays:[]};
+const SLA_DEF={toolClaimMax:10,toolOpenAlert:2,autoStartDays:0,maxActive:1,designNormal:3,designHard:7,quote:3,fabDefault:5,supplier:30,approval:2,analysis:1,verify:1,weekend:'sun',holidays:[]};
 function cfg(){if(!DB.sla)DB.sla={...SLA_DEF};if(!DB.sla._v2){if(DB.sla.supplier===7)DB.sla.supplier=30;DB.sla._v2=1;}return {...SLA_DEF,...DB.sla};}
 const ds=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 function isWork(d){const c=cfg(),w=d.getDay();if(c.weekend==='sun'&&w===0)return false;if(c.weekend==='satsun'&&(w===0||w===6))return false;return !c.holidays.includes(ds(d));}
@@ -1649,7 +1654,7 @@ function planSchedule(j,start,fromStep,opt={}){
   route.slice(idx).forEach((s,i)=>{let n=stepDays(s,j);const c=code2(s),ph=phaseOfStep(c);
     if(i===0&&fromStep&&s===j.subStatus&&ph){const p=ps.find(x=>x.k===ph.k);if(p)n=Math.max(0,Math.ceil(p.target-p.used));}
     if(opt.queue&&ph&&ph.k==='design'&&!qd&&j.design&&!['-','All'].includes(j.design)){qd=true;const f=personQueue(j.design).free;if(f>d){d=f;out.push({s:'Q',n:0,due:d,who:j.design});}}
-    if(opt.queue&&ph&&ph.k==='fab'&&!qf&&j.tooling&&!['-','All'].includes(j.tooling)){qf=true;const f=personQueue(j.tooling).free;if(f>d){d=f;out.push({s:'Q',n:0,due:d,who:j.tooling});}}
+    if(opt.queue&&ph&&ph.k==='fab'&&!qf&&j.tooling&&!['-','All',OPEN_T].includes(j.tooling)){qf=true;const f=personQueue(j.tooling).free;if(f>d){d=f;out.push({s:'Q',n:0,due:d,who:j.tooling});}}
     if(c==='04'&&ph)n=0;
     if(n>0)d=addWD(d,n);out.push({s,n,due:d});});
   return {steps:out,finish:out.length?out[out.length-1].due:d};
@@ -2026,6 +2031,8 @@ function notifs(){
     if(overdue(j))out.push({key:'od:'+j.id+':'+today,icon:'⏰',t:`เลยกำหนด ${-daysLeft(j)} วัน: ${j.no}`,s:String(j.detail).slice(0,50),id:j.id,urgent:1});
     else{const d=daysLeft(j);if(d!=null&&d>=0&&d<=3)out.push({key:'due:'+j.id+':'+today,icon:'⌛',t:`ครบกำหนดใน ${d} วัน: ${j.no}`,s:String(j.detail).slice(0,50),id:j.id});}
     (j.comments||[]).filter(c=>c.code!==u.code).forEach((c,i)=>out.push({key:'cm:'+j.id+':'+c.at,icon:'💬',t:`${c.by} คอมเมนต์ใน ${j.no}`,s:c.text.slice(0,50),id:j.id}));});
+  if(isToolMember())toolPool().forEach(j=>out.push({key:'open:'+j.id+':'+(j.toolOpenAt||''),icon:'🙋',t:`งาน Tooling เปิดให้รับ: ${j.no}`,s:String(j.detail).slice(0,50),id:j.id,view:'mine'}));
+  if(has('supervisor'))toolPool().filter(j=>openWait(j)>=(+cfg().toolOpenAlert||2)).forEach(j=>out.push({key:'openwait:'+j.id+':'+today,icon:'⏳',t:`ยังไม่มีคนรับงาน Tooling ${j.no}`,s:`รอมาแล้ว ${Math.round(openWait(j)*10)/10} วันทำงาน`,id:j.id,urgent:1}));
   if(has('registrar'))DB.jobs.filter(j=>j.screen==='returned'&&j.registeredBy===u.code).forEach(j=>out.push({key:'ret:'+j.id+':'+j.screenedAt,icon:'↩',t:`งานถูกส่งกลับ ${j.no}`,s:j.screenNote||'',id:j.id,urgent:1}));
   const seen=new Set(u.seen||[]);out.forEach(n=>n.unseen=!seen.has(n.key));
   return out.sort((a,b)=>(b.unseen-a.unseen)||((b.urgent||0)-(a.urgent||0)));
@@ -2040,10 +2047,44 @@ function toggleNotif(){
    <p class="m" style="margin:6px 0 0">ระบบจริงส่งแจ้งเตือนทาง LINE / อีเมลเพิ่มได้</p>`;
   document.body.appendChild(p);
   if($('#nAll'))$('#nAll').onclick=e=>{e.stopPropagation();markSeen(L.map(n=>n.key));p.remove();toggleNotif();};
-  p.querySelectorAll('[data-n]').forEach(b=>b.onclick=e=>{e.stopPropagation();markSeen([b.dataset.n]);p.remove();if(b.dataset.view==='screen'){scrSel=b.dataset.id;scrTab='pending';go('screen');}else{$('#modal').hidden=true;cur=null;openJob(b.dataset.id);}});
+  p.querySelectorAll('[data-n]').forEach(b=>b.onclick=e=>{e.stopPropagation();markSeen([b.dataset.n]);p.remove();if(b.dataset.view==='screen'){scrSel=b.dataset.id;scrTab='pending';go('screen');}else if(b.dataset.view==='mine'){go('mine');}else{$('#modal').hidden=true;cur=null;openJob(b.dataset.id);}});
   p.onclick=e=>e.stopPropagation();
 }
 document.addEventListener('click',()=>{const p=$('#npanel');if(p)p.remove();});
+
+/* ===== Tooling: open jobs that the team claims themselves ===== */
+const OPEN_T='เปิดรับ';
+const toolOpts=list=>[...list.filter(p=>p!==OPEN_T),OPEN_T];
+function isToolMember(){const t=myTeam();return !!t&&has('member')&&(DB.lists.tooling||[]).includes(t)&&!['All','-',OPEN_T].includes(t);}
+const toolPool=()=>DB.jobs.filter(j=>j.tooling===OPEN_T&&!needsScreen(j)&&(j.status==='In progress'||j.status==='Pending')).sort((a,b)=>(LV_RANK[a.lv]??9)-(LV_RANK[b.lv]??9)||(a.planDate||'9').localeCompare(b.planDate||'9'));
+function openWait(j){return j.toolOpenAt?wdBetween(j.toolOpenAt+'T08:00:00',new Date().toISOString()):0;}
+function myToolLoad(){const t=myTeam();return DB.jobs.filter(j=>j.tooling===t&&(isActive(j)||j.status==='Pending')).length;}
+function toolHistory(){const L=DB.jobs.filter(j=>j.toolOpenAt&&j.toolClaimedAt).map(j=>wdBetween(j.toolOpenAt+'T08:00:00',j.toolClaimedAt));return L.length?Math.round(L.reduce((a,b)=>a+b,0)/L.length*10)/10:null;}
+async function claimTool(id){
+  const j=DB.jobs.find(x=>x.id===id);const me=myTeam();if(!j||!me)return;
+  if(j.tooling!==OPEN_T){toast(`งานนี้มีคนรับแล้ว (${j.tooling})`);route();return;}
+  const max=+cfg().toolClaimMax||10,n=myToolLoad();
+  if(n>=max){toast(`คุณมีงาน Tooling ค้างอยู่ ${n} งาน (กำหนดไว้ไม่เกิน ${max}) ปิดงานเดิมก่อนรับงานใหม่`);return;}
+  if(!(await askDialog(`<p>รับงาน <b>${esc(j.no)}</b>?</p><p class="m">${esc(String(j.detail).slice(0,140))}</p><p>ชื่อคุณ (<b>${esc(me)}</b>) จะเข้าช่อง Tooling ทันที · งานที่คุณรับอยู่ตอนนี้ ${n} งาน</p>`,'รับงานนี้')))return;
+  const at=new Date().toISOString();const log={at,by:myName(),t:`รับงาน Tooling เอง (${me})`};
+  if(REMOTE){try{const r=await rpc('pt_claim_tooling',{p_token:RT.token,p_id:id,p_name:me,p_open:OPEN_T,p_log:log});
+      if(r&&r.error){toast(r.error);await rtPull();route();return;}}catch(e){rtErr(e);return;}
+    Object.assign(j,{tooling:me,toolClaimedAt:at,toolClaimedBy:meUser().code});j.log=[...(j.log||[]),log];RT.snapJ.set(j.id,JSON.stringify(j));rtPing();}
+  else{Object.assign(j,{tooling:me,toolClaimedAt:at,toolClaimedBy:meUser().code});j.log=[...(j.log||[]),log];save();}
+  toast(`รับงาน ${j.no} แล้ว`);route();}
+async function releaseTool(){
+  const j=cur;if(!j)return;
+  const why=await promptDialog(`<p>ปล่อยงาน <b>${esc(j.no)}</b> คืนให้ทีมรับ?</p><p class="m">งานจะกลับไปอยู่ในรายการ "งานรอรับ" ให้คนอื่นรับต่อ</p>`,'เหตุผล (จำเป็น)','ปล่อยงานคืน');
+  if(why==null)return;if(why.trim().length<3){toast('กรุณาใส่เหตุผล');return;}
+  readFields($('#mbox'),cur);addLog(cur,`ปล่อยงาน Tooling คืน (${cur.tooling}): ${why.trim()}`);
+  Object.assign(cur,{tooling:OPEN_T,toolOpenAt:todayStr(),toolClaimedAt:'',toolClaimedBy:''});commitJob('ปล่อยงานคืนแล้ว',true);}
+function poolCard(){
+  const P=toolPool();const me=myTeam();const max=+cfg().toolClaimMax||10,n=myToolLoad();const avg=toolHistory();
+  return `<div class="card"><div class="row between"><h3 style="margin:0">🙋 งาน Tooling รอรับ · ${P.length} งาน</h3><span class="m">งาน Tooling ของคุณตอนนี้ ${n} / ${max}${avg!=null?` · เฉลี่ยรอคนรับ ${avg} วันทำงาน`:''}</span></div>
+    <p class="m">หัวหน้างานเปิดให้ทีม Tooling เลือกรับเอง · เรียงตามความเร่งด่วนและกำหนดเสร็จ · กดรับแล้วชื่อคุณเข้าช่อง Tooling ทันที</p>
+    ${P.length?`<div class="tw"><table><thead><tr><th>Request No.</th><th>รายละเอียด</th><th>LV</th><th>กำหนดเสร็จ</th><th class="num">รอมาแล้ว</th><th></th></tr></thead><tbody>
+    ${P.map(j=>{const w=openWait(j);return `<tr><td class="id click" data-open="${j.id}">${esc(j.no)}<div class="m">${esc(j.dept)}</div></td><td><div class="clamp" style="min-width:220px">${esc(j.detail)}</div><div class="m">${esc(ROUTES[routeOf(j)][0])} · Design: ${esc(j.design||'–')}</div></td><td>${lvChip(j.lv)}</td><td>${fmtD(j.planDate)}</td><td class="num ${w>=(+cfg().toolOpenAlert||2)?'over':''}">${Math.round(w*10)/10} วัน</td>
+      <td>${isToolMember()?`<button class="btn sm pri" data-claim="${j.id}" ${n>=max?'disabled title="งานในมือครบจำนวนแล้ว"':''}>รับงานนี้</button>`:''}</td></tr>`;}).join('')}</tbody></table></div>`:'<p class="empty">ไม่มีงานรอรับ</p>'}</div>`;}
 
 /* ----- my work ----- */
 function vMine(){
@@ -2059,13 +2100,14 @@ function vMine(){
     parts.push(`<div class="card"><div class="row between"><h3 style="margin:0">งานของฉัน (${esc(u.team)}) · ${mine.length} งาน</h3><span class="m">${od?`<b class="over">เลยกำหนด ${od}</b> · `:''}ใกล้กำหนด ${soon}</span></div>
       <p class="m">เรียงตามกำหนดเสร็จ · คลิกงานเพื่ออัปเดตขั้นตอน คอมเมนต์ หรือแนบไฟล์</p>
       ${mine.length?`<div class="tw"><table><thead><tr><th>Request No.</th><th>รายละเอียด</th><th>บทบาท</th><th>ขั้นตอน</th><th>เป้าขั้นนี้</th><th>ความคืบหน้า</th><th class="num">กำหนดเสร็จ</th></tr></thead><tbody>${mine.map(j=>`<tr class="click" data-open="${j.id}"><td class="id">${esc(j.no)}<div>${lvChip(j.lv)}</div></td><td><div class="clamp">${esc(j.detail)}</div></td><td class="m">${[j.design===u.team?'Design':'',j.tooling===u.team?'Tooling':'',j.support===u.team?'Support':''].filter(Boolean).join(', ')}</td><td>${stChip(j)}<div class="m">${esc(j.subStatus)}</div></td><td>${(()=>{const p=curPhase(j);return p?`<span class="chip ${p.state==='over'?'bad':p.state==='queued'?'warn':p.running?'info':''}">${p.state==='over'?`เกิน ${Math.round((p.used-p.target)*10)/10} วัน`:p.state==='queued'?'รอกดเริ่ม':p.running?`เหลือ ${p.left} วัน`:`พัก · ใช้ ${p.used} วัน`}</span><div class="m">${p.t} ≤ ${p.target} วัน</div>`:'<span class="m">–</span>';})()}</td><td>${prog(j)}</td><td class="num ${overdue(j)?'over':''}">${fmtD(j.planDate)}${daysLeft(j)!=null?`<div class="m">${daysLeft(j)<0?`เลย ${-daysLeft(j)} วัน`:`อีก ${daysLeft(j)} วัน`}</div>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">ไม่มีงานค้าง</p>'}</div>`);}
+  if(isToolMember()||(has('supervisor')&&toolPool().length))parts.splice(has('supervisor')?1:0,0,poolCard());
   if(has('registrar')){const my=DB.jobs.filter(j=>j.registeredBy===u.code).sort((a,b)=>b.ord-a.ord);const ret=my.filter(j=>j.screen==='returned');
     parts.push(`<div class="card"><div class="row between"><h3 style="margin:0">งานที่ฉันลงทะเบียน (${my.length})</h3><a class="btn sm pri" href="#new">➕ ลงทะเบียนงานใหม่</a></div>
       ${ret.length?`<div class="note warn mt">มี ${ret.length} งานถูกส่งกลับ ต้องแก้ไขข้อมูลแล้วส่งคัดกรองอีกครั้ง</div>`:''}
       ${my.length?`<div class="tw mt"><table><thead><tr><th>Request No.</th><th>รายละเอียด</th><th>ผู้ร้องขอ</th><th>สถานะ</th><th>หมายเหตุจากหัวหน้างาน</th></tr></thead><tbody>${my.slice(0,50).map(j=>`<tr class="click" data-open="${j.id}"><td class="id">${esc(j.no)}</td><td><div class="clamp">${esc(j.detail)}</div></td><td>${esc(j.requester||'-')}</td><td>${stChip(j)}</td><td class="m">${esc(j.screen==='returned'||j.screen==='rejected'?j.screenNote||'':'')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">ยังไม่มีงานที่ลงทะเบียน</p>'}</div>`);}
   return `<h1>งานของฉัน</h1><p class="sub">${esc(u.name)} · ${u.roles.map(r=>ROLES[r]).join(', ')}</p><div style="display:grid;gap:14px">${parts.join('')||'<p class="empty">บทบาทนี้ไม่มีงานที่ต้องทำ</p>'}</div>`;
 }
-AFTER.mine=()=>{bindOpen();document.querySelectorAll('[data-go2]').forEach(b=>b.onclick=()=>go(b.dataset.go2));document.querySelectorAll('[data-gol]').forEach(b=>b.onclick=()=>goList(JSON.parse(b.dataset.gol)));};
+AFTER.mine=()=>{bindOpen();document.querySelectorAll('[data-claim]').forEach(b=>b.onclick=()=>claimTool(b.dataset.claim));document.querySelectorAll('[data-go2]').forEach(b=>b.onclick=()=>go(b.dataset.go2));document.querySelectorAll('[data-gol]').forEach(b=>b.onclick=()=>goList(JSON.parse(b.dataset.gol)));};
 
 /* ----- users admin ----- */
 /* ----- users admin + registration settings ----- */
