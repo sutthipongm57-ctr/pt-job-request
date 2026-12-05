@@ -399,6 +399,11 @@ html.dark .steps li.c span,html.dark li.cur .sd{background:#2a5298;border-color:
 html.dark .plate,html.dark .seg label:has(input:checked) em{background:#2a5298;color:#fff}
 .ordbox{text-align:right;font-size:13px;display:grid;gap:4px;justify-items:end}
 .steps em .sdt{display:block;font-style:normal;font-size:10.5px;color:var(--info);font-weight:600;white-space:nowrap}
+.sdetail{font-size:16px;line-height:1.6;margin:0 0 10px;white-space:pre-wrap}
+.sgrid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))!important}
+details.more>summary{cursor:pointer;font-weight:600;padding:10px 12px;border:1px dashed var(--line);border-radius:8px;list-style:none}
+details.more>summary::-webkit-details-marker{display:none}details.more>summary::before{content:'▸ ';}details.more[open]>summary::before{content:'▾ ';}
+details.more>summary .m{font-weight:400;font-size:12.5px;margin-left:6px}
 .thm{border:1px solid #c5d1e4;background:#fff;border-radius:6px;padding:4px 8px;cursor:pointer;font-size:16px;line-height:1.4;color:var(--brand)}
 .thm:hover{background:var(--accent-soft)}
 </style>
@@ -1412,7 +1417,7 @@ function stepDatesTable(j,route){const T=stepSpan(j);const rows=route.filter(s=>
   return `<details class="mt" open><summary class="m" style="cursor:pointer;font-weight:600">📅 วันที่ของแต่ละขั้น</summary><div class="tw"><table class="qt" style="margin-top:4px"><thead><tr><th>ขั้นตอน</th><th>เริ่ม</th><th>เสร็จ</th><th class="num">ใช้เวลา (วันทำงาน)</th><th>ผู้บันทึก</th></tr></thead><tbody>
   ${rows.map(s=>{const t=T[s];const fin=s==='10 Finished';return `<tr><td><b>${s.slice(0,2)}</b> ${esc(SUBST_TH[s]||s)}</td><td>${fin?'–':fmtT(t.a)}</td><td>${fin?fmtT(t.b):t.open?'<span class="chip info">กำลังทำ</span>':fmtT(t.b)}</td><td class="num">${fin?'–':(Math.round(t.wd*10)/10)+(t.n>1?` <span class="m">(${t.n} ครั้ง)</span>`:'')}</td><td class="m">${esc(t.by||'')}</td></tr>`;}).join('')}</tbody></table></div>
   <p class="m" style="margin:4px 0 0">เริ่ม = วันที่กดเข้าขั้นนั้น · เสร็จ = วันที่กดไปขั้นถัดไป · ถ้าย้อนกลับมาขั้นเดิม เวลาจะรวมทุกครั้ง${(j.stepLog||[])[0]&&(j.stepLog[0].by==='-')?' · ขั้นแรกใช้ Action Date จาก Excel แทนวันเริ่มจริง':''}</p></details>`;}
-function stepPanel(j){
+function stepPanel(j,simple){
   const route=stepsOf(j);const cur_=j.subStatus;const curIdx=SUBST.findIndex(s=>s[0]===cur_);
   const list=[...new Set([...route,...(SUBST.some(s=>s[0]===cur_)&&!route.includes(cur_)?[cur_]:[])])].sort();
   const pos=stepPos(j);const a=Math.round((+j.ach||0)*100);
@@ -1423,11 +1428,11 @@ function stepPanel(j){
     return `<li class="${st} ${pendSS===s?'p':''} ${!route.includes(s)?'off':''}" data-ss="${s}" title="(${code}) ${esc(STEP_INFO[s][0])} – ${esc(STEP_INFO[s][1])}"><span>${st==='d'?'✓':code}</span><em>${esc(SUBST_TH[s])}${!route.includes(s)?'<br><b class="over">นอกเส้นทาง</b>':''}${TT[s]?`<small class="sdt">${s==='10 Finished'?dm(TT[s].b):dm(TT[s].a)+(TT[s].b?'–'+dm(TT[s].b):'')}</small>`:''}</em></li>`;}).join('');
   return `<div class="rbar">
       <div class="rpct"><b>${a}%</b><span>${pos.k==null?'ขั้นปัจจุบันไม่อยู่ในเส้นทาง':`ขั้นที่ ${pos.k} จาก ${pos.n}`}</span></div>
-      <label class="rsel"><span>เส้นทางงาน${!j.route?' <span class="m" style="font-weight:400">(ระบบเลือกให้)</span>':''}</span>${routeSelect('rSel',routeOf(j))}</label>
+      ${simple?`<div class="rsel m" style="align-self:center">${esc(ROUTES[routeOf(j)][0])}</div>`:''}<label class="rsel" ${simple?'hidden':''}><span>เส้นทางงาน${!j.route?' <span class="m" style="font-weight:400">(ระบบเลือกให้)</span>':''}</span>${routeSelect('rSel',routeOf(j))}</label>
       ${nxt&&!['Pending','Cancel'].includes(cur_)?`<button class="btn pri" id="ssNext">▶ ไปขั้นถัดไป (${nxt.slice(0,2)})</button>`:''}
     </div>
     ${routeOf(j)==='custom'?customBoxes('rCus',j.steps):''}
-    <ol class="steps">${items}</ol>${stepDatesTable(j,list)}
+    <ol class="steps">${items}</ol>${simple&&!(j.stepLog||[]).length?'':stepDatesTable(j,list)}
     ${pendSS?`<div class="note warn mt row" style="justify-content:space-between"><span>เปลี่ยนจาก <b>${esc(cur_)}</b> เป็น <b>${esc(pendSS)}</b> (${Math.round(achOf(pendSS)*100)}%)?</span><span class="row"><button class="btn sm" id="ssNo">ยกเลิก</button><button class="btn sm pri" id="ssYes">✔ ยืนยัน</button></span></div>`:''}
     <div class="row mt"><button class="btn sm ${cur_==='Pending'?'pri':''}" data-ss="Pending">⏸ พักงาน (Pending)</button><button class="btn sm bad" data-ss="Cancel">ยกเลิกงาน (Cancel)</button>${['Pending','Cancel'].includes(cur_)?` <span class="chip ${cur_==='Cancel'?'':'bad'}">${cur_==='Cancel'?'ยกเลิกแล้ว':'พักงานอยู่'}</span>`:''}</div>`;
 }
@@ -1458,27 +1463,36 @@ $('#modal').addEventListener('mousedown',e=>{downOnBackdrop=e.target.id==='modal
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'&&downOnBackdrop)tryClose();downOnBackdrop=false;});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden&&!document.querySelector('.dlg'))tryClose();});
 function tryClose(){if(['none','steps'].includes(editLevel(cur)))return closeJob();readFields($('#mbox'),cur);const o=DB.jobs.find(x=>x.id===cur.id);const strip=x=>{const c={...x};delete c.log;return JSON.stringify(c);};if(strip(o)!==strip(cur))askDialog('<p>มีการแก้ไขที่ยังไม่บันทึก ปิดโดยไม่บันทึก?</p>','ปิดโดยไม่บันทึก').then(ok=>ok&&closeJob());else closeJob();}
+let JV=null;try{JV=localStorage.getItem('pt-jv');}catch(e){}
+function jobView(j){return JV||(editLevel(j)==='full'?'full':'simple');}
+function claimNotes(j){return `${j.tooling===OPEN_T&&!needsScreen(j)?`<div class="note mt">🙋 งานนี้เปิดให้ทีม Tooling เลือกรับเอง · รอมาแล้ว ${Math.round(openWait(j)*10)/10} วันทำงาน${isToolMember()?` <button class="btn sm pri" id="jClaim">รับงานนี้</button>`:''}</div>`:''}${j.tooling&&j.tooling===myTeam()&&j.toolClaimedAt&&isToolMember()&&(isActive(j)||j.status==='Pending')?`<div class="note mt">คุณรับงานนี้เองเมื่อ ${fmtT(j.toolClaimedAt)} <button class="btn sm" id="jRel">ปล่อยงานคืน</button></div>`:''}`;}
+function summaryCard(j){const d=daysLeft(j);const dl=d==null?'':isActive(j)&&d<0?`<span class="chip bad">เลย ${-d} วัน</span>`:isActive(j)&&d<=3?`<span class="chip warn">อีก ${d} วัน</span>`:isActive(j)?`<span class="m">อีก ${d} วัน</span>`:'';
+  const I=(k,v)=>v&&v!=='-'?`<div><small>${k}</small><b>${v}</b></div>`:'';const cost=jobCost(j);
+  return `<div class="sec"><p class="sdetail">${esc(j.detail||'')}</p>
+    <div class="info sgrid">${I('กำหนดเสร็จ',`${fmtD(j.planDate)} ${dl}`)}${I('Design',esc(j.design))}${I('Tooling',esc(j.tooling))}${I('ผู้ร้องขอ',esc(j.requester||''))}${I('Department',esc(j.dept)+(j.process?` · ${esc(j.process)}`:''))}${I('Job Type',esc(j.jobType||''))}${cost?I('ค่าใช้จ่าย',baht(cost)+' บาท'):''}</div></div>`;}
 function renderJob(){
   const keepY=$('#modal').scrollTop;
-  const j=cur;
+  const j=cur;const simple=jobView(j)==='simple';
   $('#mbox').innerHTML=`<button class="x" data-x aria-label="ปิด">×</button>
   <h2>${esc(j.no)}</h2>
-  <div class="row">${stChip(j)} ${lvChip(j.lv)} ${typeof ctrlChips==='function'?ctrlChips(j):''} <span class="m">${esc(j.dept)} · ${esc(j.cat)} · ลงทะเบียน ${regLabel(j.reg)} · Action Date ${fmtD(j.actionDate)}${j.finMonth?` · ปิดงานเดือน ${MONTH_TH[j.finMonth]||j.finMonth}`:''}</span></div>
-  <div class="sec" style="border-color:var(--accent-line)"><h4>ขั้นตอนงาน – คลิกขั้นตอนเพื่ออัปเดต</h4>${stepPanel(j)}${clockBar(j,editLevel(j))}${approvalBox(j,editLevel(j))}</div>
+  <div class="row">${stChip(j)} ${lvChip(j.lv)} ${typeof ctrlChips==='function'?ctrlChips(j):''} <span class="m">${esc(j.dept)} · ${esc(j.cat)} · ลงทะเบียน ${regLabel(j.reg)} · Action Date ${fmtD(j.actionDate)}${j.finMonth?` · ปิดงานเดือน ${MONTH_TH[j.finMonth]||j.finMonth}`:''}</span><button class="btn sm" id="jView" style="margin-left:auto" title="สลับมุมมอง">${simple?'☰ ดูแบบเต็ม':'▤ ดูแบบย่อ'}</button></div>
+  ${simple?summaryCard(j):''}
+  <div class="sec" style="border-color:var(--accent-line)"><h4>${simple?'ขั้นตอนงาน':'ขั้นตอนงาน – คลิกขั้นตอนเพื่ออัปเดต'}</h4>${stepPanel(j,simple)}${clockBar(j,editLevel(j))}${approvalBox(j,editLevel(j))}</div>
+  ${simple?claimNotes(j)+collabSection(j,editLevel(j))+`<details class="more mt"><summary>ข้อมูลเพิ่มเติม <span class="m">เป้าหมาย · กำหนดการ · การคัดกรอง · ข้อมูลงาน · Gantt · ค่าใช้จ่าย · ประวัติ</span></summary>`:''}
   ${isActive(j)||j.status==='Pending'?`<div class="sec"><h4>เป้าหมายและกำหนดการ</h4>${phaseTable(j)}
     <div class="g4 mt"><label>ระดับแบบ<select data-f="designClass"><option value="">อัตโนมัติ (${designClassOf({...j,designClass:''})==='hard'?'ยาก':'ธรรมดา'})</option><option value="normal" ${j.designClass==='normal'?'selected':''}>ธรรมดา ≤ ${cfg().designNormal} วัน</option><option value="hard" ${j.designClass==='hard'?'selected':''}>ยาก ≤ ${cfg().designHard} วัน</option></select></label>
     <label>เวลาขึ้นรูป / ซ่อม (วัน)<input type="number" min="0" step="0.5" data-f="fabDays" value="${esc(j.fabDays||'')}" placeholder="${cfg().fabDefault}"></label>
     <label>Supplier lead time (วัน)<input type="number" min="0" data-f="supplierDays" value="${esc(j.supplierDays||'')}" placeholder="${cfg().supplier}"></label></div>
     ${isActive(j)?`<h4 class="h4">กำหนดการที่เหลือ (คำนวณจากขั้นปัจจุบัน)</h4>${scheduleList(planSchedule(j,todayStr(),j.subStatus),j.planDate,j.needDate)}${editLevel(j)==='full'?'<div class="actions"><button class="btn sm" id="useSch2">ใช้วันคาดว่าเสร็จเป็น SS. Finish Plan</button></div>':''}`:''}</div>`:''}
-  <div class="sec"><h4>การคัดกรอง (หัวหน้างาน)</h4>${screenSummary(j)}${j.tooling===OPEN_T&&!needsScreen(j)?`<div class="note mt">🙋 งานนี้เปิดให้ทีม Tooling เลือกรับเอง · รอมาแล้ว ${Math.round(openWait(j)*10)/10} วันทำงาน${isToolMember()?` <button class="btn sm pri" id="jClaim">รับงานนี้</button>`:''}</div>`:''}${j.tooling&&j.tooling===myTeam()&&j.toolClaimedAt&&isToolMember()&&(isActive(j)||j.status==='Pending')?`<div class="note mt">คุณรับงานนี้เองเมื่อ ${fmtT(j.toolClaimedAt)} <button class="btn sm" id="jRel">ปล่อยงานคืน</button></div>`:''}</div>
+  <div class="sec"><h4>การคัดกรอง (หัวหน้างาน)</h4>${screenSummary(j)}${simple?'':claimNotes(j)}</div>
   <div class="sec"><h4>ข้อมูลงาน</h4>${jobFields(j,false)}
     <div class="g4 mt"><label>Action Date (อัปเดตล่าสุด)<input type="date" data-f="actionDate" value="${esc(j.actionDate)}"></label>
     <label>Finished Month<select data-f="finMonth">${opts(MONTHS,j.finMonth,'–')}</select></label></div>
   </div>
   ${isActive(j)||j.status==='Pending'||(j.stepLog||[]).length?`<div class="sec"><h4>Gantt – แผนเทียบกับที่ทำจริง</h4>${ganttJob(j)}</div>`:''}
   ${costSection(j,editLevel(j))}
-  ${collabSection(j,editLevel(j))}
   ${(j.log||[]).length?`<div class="sec"><h4>ประวัติในเว็บนี้</h4><ul class="log">${j.log.slice().reverse().map(l=>`<li>${fmtT(l.at)} · ${esc(l.by)} – ${esc(l.t)}</li>`).join('')}</ul></div>`:''}
+  ${simple?'</details>':collabSection(j,editLevel(j))}
   <div class="actions"><button class="btn" data-x>ปิด</button><button class="btn pri" id="jsave">💾 บันทึก</button></div>`;
   const mb=$('#mbox');bindJobFields(mb);
   mb.querySelectorAll('[data-x]').forEach(b=>b.onclick=tryClose);
@@ -1491,12 +1505,14 @@ function renderJob(){
   if($('#rCus'))$('#rCus').querySelectorAll('input').forEach(c=>c.onchange=()=>{readFields(mb,cur);cur.steps=[...$('#rCus').querySelectorAll('input:checked')].map(x=>x.value);commitJob(`กำหนดเอง ${stepsOf(cur).length-1} ขั้น`,true);});
   if($('#ssYes')){$('#ssYes').onclick=()=>{const ss=pendSS;pendSS=null;guardedSetSub(ss);};$('#ssNo').onclick=()=>{readFields(mb,cur);pendSS=null;renderJob();};}
   $('#modal').scrollTop=keepY;
+  $('#jView').disabled=false;$('#jView').onclick=()=>{readFields(mb,cur);const v=simple?'full':'simple';JV=v;try{localStorage.setItem('pt-jv',v);}catch(e){}renderJob();};
   $('#jsave').onclick=e=>{e.currentTarget.disabled=true;commitJob('บันทึกแล้ว');};
   if($('#useSch2'))$('#useSch2').onclick=()=>{readFields(mb,cur);const S=planSchedule(cur,todayStr(),cur.subStatus);addLog(cur,`ปรับ SS. Finish Plan ตามกำหนดการ: ${fmtD(cur.planDate)} → ${fmtD(S.finish)}`);cur.planDate=S.finish;commitJob('ปรับ SS. Finish Plan แล้ว',true);};
   mb.querySelectorAll('[data-f=designClass],[data-f=fabDays],[data-f=supplierDays]').forEach(el=>el.addEventListener('change',()=>{readFields(mb,cur);commitJob('ปรับเป้าหมายแล้ว',true);}));
   if($('#stGo'))$('#stGo').onclick=startWork;if($('#pzGo'))$('#pzGo').onclick=()=>pauseWork($('#pzR').value);
   bindTips(mb);
   bindCost(mb);bindCollab(mb,editLevel(cur));applyLevel(mb,editLevel(cur));
+  {const v=$('#jView');v.disabled=false;v.hidden=false;}
   if($('#jClaim')){$('#jClaim').disabled=false;$('#jClaim').onclick=async()=>{const id=cur.id;$('#modal').hidden=true;cur=null;await claimTool(id);openJob(id);};}
   if($('#jRel')){$('#jRel').disabled=false;$('#jRel').hidden=false;$('#jRel').onclick=releaseTool;}
 }
