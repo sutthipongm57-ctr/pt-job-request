@@ -1135,7 +1135,8 @@ function bindProc(root,deptSel,procSel){const d=root.querySelector(deptSel),p=ro
   d.addEventListener('change',()=>{const L=procSugg(d.value),dl=document.getElementById(p.getAttribute('list'));if(dl)dl.innerHTML=L.map(x=>`<option value="${esc(x)}">`).join('');p.placeholder=L.length?`พิมพ์ค้นหา (${L.length} รายการ)`:'พิมพ์ชื่อ Process';});}
 function jobFields(j,isNew){
   const L=DB.lists;
-  const S=(k,label,list,req)=>`<label><span>${label}${req?' <b class="req">*</b>':''}</span><select data-f="${k}">${opts(list,j[k],'–')}</select></label>`;
+  const PPL=['design','tooling','support'];
+  const S=(k,label,list,req)=>PPL.includes(k)?`<label><span>${label}</span><select data-f="${k}">${[...new Set(['-',...list.filter(p=>p!=='-'),...(j[k]&&!list.includes(j[k])?[j[k]]:[])])].map(p=>`<option value="${esc(p)}" ${(j[k]||'-')===p?'selected':''}>${p==='-'?'ไม่มี (ไม่ต้องใช้)':p==='All'?'All (ทั้งทีม)':p===OPEN_T?'เปิดรับ – ให้ทีม Tooling เลือกรับเอง':esc(p)}</option>`).join('')}</select></label>`:`<label><span>${label}${req?' <b class="req">*</b>':''}</span><select data-f="${k}">${opts(list,j[k],'–')}</select></label>`;
   const codes=String(j.jobType||'').split('-').map(s=>s.trim());
   return `<div class="g4">
     <label>Register Month<select data-f="reg">${['2025',...MONTHS].map(m=>`<option value="${m}" ${String(j.reg)===m?'selected':''}>${regLabel(m)}</option>`).join('')}</select></label>
@@ -1298,7 +1299,7 @@ function vScreen(){
 }
 function screenForm(j){
   const L=DB.lists;const sc=scoreOf(j);
-  const pick=(k,list)=>`<select data-s="${k}">${['','...'].slice(0,1).map(()=>`<option value="">–</option>`).join('')}${[...new Set([...list,...(j[k]&&!list.includes(j[k])?[j[k]]:[])])].map(p=>`<option value="${esc(p)}" ${j[k]===p?'selected':''}>${esc(p)}${p===OPEN_T?' – ให้ทีม Tooling เลือกรับเอง':''}${p!=='-'&&p!=='All'&&p!==OPEN_T?(()=>{const q=personQueue(p);return ` (${q.n} งาน · คิวงาน ~${q.days} วัน)`})():''}</option>`).join('')}</select>`;
+  const pick=(k,list)=>{const v=j[k]||(list.includes('-')?'-':'');return `<select data-s="${k}">${list.includes('-')?'':`<option value="">–</option>`}${[...new Set([...list.filter(p=>p==='-'),...list.filter(p=>p!=='-'),...(v&&!list.includes(v)?[v]:[])])].map(p=>`<option value="${esc(p)}" ${v===p?'selected':''}>${p==='-'?'ไม่มี (ไม่ต้องใช้)':p==='All'?'All (ทั้งทีม)':esc(p)}${p===OPEN_T?' – ให้ทีม Tooling เลือกรับเอง':''}${p!=='-'&&p!=='All'&&p!==OPEN_T?(()=>{const q=personQueue(p);return ` (${q.n} งาน · คิวงาน ~${q.days} วัน)`})():''}</option>`).join('')}</select>`;}
   const codes=String(j.jobType||'').split('-');
   const plus=d=>{const t=new Date();t.setDate(t.getDate()+d);return `${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`;};
   return `<div class="card" id="scrF">
