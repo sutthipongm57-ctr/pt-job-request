@@ -405,6 +405,13 @@ details.more>summary{cursor:pointer;font-weight:600;padding:10px 12px;border:1px
 details.more>summary::-webkit-details-marker{display:none}details.more>summary::before{content:'▸ ';}details.more[open]>summary::before{content:'▾ ';}
 details.more>summary .m{font-weight:400;font-size:12.5px;margin-left:6px}
 .cirow{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.cirow>div:last-child{white-space:nowrap;text-align:right}
+.sec.cs>h4.sh{cursor:pointer;user-select:none;display:flex;align-items:center;gap:6px;justify-content:flex-start}
+.sec.cs>h4.sh>span:last-child:not(:first-child){margin-left:auto}
+.sec.cs>h4.sh::before{content:'▾';font-size:12px;color:var(--muted);width:12px;flex:none}
+.sec.cs.collapsed>h4.sh::before{content:'▸'}
+.sec.cs.collapsed>h4.sh{margin-bottom:0}
+.sec.cs.collapsed>:not(.sh){display:none!important}
+.sec.cs>h4.sh:hover{color:var(--brand)}
 .thm{border:1px solid #c5d1e4;background:#fff;border-radius:6px;padding:4px 8px;cursor:pointer;font-size:16px;line-height:1.4;color:var(--brand)}
 .thm:hover{background:var(--accent-soft)}
 </style>
@@ -1504,6 +1511,20 @@ $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'&&downOnBackdro
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#modal').hidden&&!document.querySelector('.dlg'))tryClose();});
 function tryClose(){if(['none','steps'].includes(editLevel(cur)))return closeJob();readFields($('#mbox'),cur);const o=DB.jobs.find(x=>x.id===cur.id);const strip=x=>{const c={...x};delete c.log;return JSON.stringify(c);};if(strip(o)!==strip(cur))askDialog('<p>มีการแก้ไขที่ยังไม่บันทึก ปิดโดยไม่บันทึก?</p>','ปิดโดยไม่บันทึก').then(ok=>ok&&closeJob());else closeJob();}
 let JV=null;try{JV=localStorage.getItem('pt-jv');}catch(e){}
+/* collapsible sections in the job window – state remembered per browser */
+let SECC=null;try{SECC=JSON.parse(localStorage.getItem('pt-secc')||'null');}catch(e){}
+if(!SECC)SECC={'Gantt':1,'ประวัติในเว็บนี้':1};
+const secKey=h=>h.textContent.replace(/[▸▾]/g,'').split('–')[0].trim().slice(0,24);
+function saveSecc(){try{localStorage.setItem('pt-secc',JSON.stringify(SECC));}catch(e){}}
+function bindSections(mb){
+  const secs=[...mb.querySelectorAll(':scope > .sec')].filter(x=>x.querySelector(':scope > h4'));
+  secs.forEach(sec=>{const h=sec.querySelector(':scope > h4');const k=secKey(h);sec.classList.add('cs');sec.classList.toggle('collapsed',!!SECC[k]);
+    h.classList.add('sh');h.tabIndex=0;h.title='คลิกเพื่อซ่อน / แสดงหัวข้อนี้';
+    const t=()=>{const c=!sec.classList.contains('collapsed');sec.classList.toggle('collapsed',c);if(c)SECC[k]=1;else delete SECC[k];saveSecc();};
+    h.onclick=e=>{if(e.target.closest('button,a,input,select'))return;t();};h.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();t();}};});
+  const b=mb.querySelector('#secAll');if(b){const upd=()=>{const any=secs.some(x=>!x.classList.contains('collapsed'));b.textContent=any?'⊟ ย่อทุกหัวข้อ':'⊞ ขยายทุกหัวข้อ';};upd();
+    b.disabled=false;b.hidden=false;b.onclick=()=>{const any=secs.some(x=>!x.classList.contains('collapsed'));secs.forEach(x=>{const k=secKey(x.querySelector(':scope > h4'));x.classList.toggle('collapsed',any);if(any)SECC[k]=1;else delete SECC[k];});saveSecc();upd();};
+    secs.forEach(x=>x.querySelector(':scope > h4').addEventListener('click',upd));}}
 function jobView(j){return JV||(editLevel(j)==='full'?'full':'simple');}
 function claimNotes(j){return `${j.tooling===OPEN_T&&!needsScreen(j)?`<div class="note mt">🙋 งานนี้เปิดให้ทีม Tooling เลือกรับเอง · รอมาแล้ว ${Math.round(openWait(j)*10)/10} วันทำงาน${isToolMember()?` <button class="btn sm pri" id="jClaim">รับงานนี้</button>`:''}</div>`:''}${j.tooling&&j.tooling===myTeam()&&j.toolClaimedAt&&isToolMember()&&(isActive(j)||j.status==='Pending')?`<div class="note mt">คุณรับงานนี้เองเมื่อ ${fmtT(j.toolClaimedAt)} <button class="btn sm" id="jRel">ปล่อยงานคืน</button></div>`:''}`;}
 function summaryCard(j){const d=daysLeft(j);const dl=d==null?'':isActive(j)&&d<0?`<span class="chip bad">เลย ${-d} วัน</span>`:isActive(j)&&d<=3?`<span class="chip warn">อีก ${d} วัน</span>`:isActive(j)?`<span class="m">อีก ${d} วัน</span>`:'';
@@ -1515,7 +1536,7 @@ function renderJob(){
   const j=cur;const simple=jobView(j)==='simple';
   $('#mbox').innerHTML=`<button class="x" data-x aria-label="ปิด">×</button>
   <h2>${esc(j.no)}</h2>
-  <div class="row">${stChip(j)} ${lvChip(j.lv)} ${typeof ctrlChips==='function'?ctrlChips(j):''} <span class="m">${esc(j.dept)} · ${esc(j.cat)} · ลงทะเบียน ${regLabel(j.reg)} · Action Date ${fmtD(j.actionDate)}${j.finMonth?` · ปิดงานเดือน ${MONTH_TH[j.finMonth]||j.finMonth}`:''}</span><button class="btn sm" id="jView" style="margin-left:auto" title="สลับมุมมอง">${simple?'☰ ดูแบบเต็ม':'▤ ดูแบบย่อ'}</button></div>
+  <div class="row">${stChip(j)} ${lvChip(j.lv)} ${typeof ctrlChips==='function'?ctrlChips(j):''} <span class="m">${esc(j.dept)} · ${esc(j.cat)} · ลงทะเบียน ${regLabel(j.reg)} · Action Date ${fmtD(j.actionDate)}${j.finMonth?` · ปิดงานเดือน ${MONTH_TH[j.finMonth]||j.finMonth}`:''}</span><button class="btn sm" id="secAll" style="margin-left:auto"></button><button class="btn sm" id="jView" title="สลับมุมมอง">${simple?'☰ ดูแบบเต็ม':'▤ ดูแบบย่อ'}</button></div>
   ${simple?summaryCard(j):''}
   <div class="sec" style="border-color:var(--accent-line)"><h4>${simple?'ขั้นตอนงาน':'ขั้นตอนงาน – คลิกขั้นตอนเพื่ออัปเดต'}</h4>${stepPanel(j,simple)}${clockBar(j,editLevel(j))}${approvalBox(j,editLevel(j))}</div>
   ${simple?claimNotes(j)+collabSection(j,editLevel(j))+`<details class="more mt"><summary>ข้อมูลเพิ่มเติม <span class="m">เป้าหมาย · กำหนดการ · การคัดกรอง · ข้อมูลงาน · Gantt · ค่าใช้จ่าย · ประวัติ</span></summary>`:''}
@@ -1552,7 +1573,7 @@ function renderJob(){
   if($('#stGo'))$('#stGo').onclick=startWork;if($('#pzGo'))$('#pzGo').onclick=()=>pauseWork($('#pzR').value);
   bindTips(mb);
   bindCost(mb);bindCollab(mb,editLevel(cur));applyLevel(mb,editLevel(cur));
-  {const v=$('#jView');v.disabled=false;v.hidden=false;}
+  {const v=$('#jView');v.disabled=false;v.hidden=false;}bindSections(mb);
   if($('#jClaim')){$('#jClaim').disabled=false;$('#jClaim').onclick=async()=>{const id=cur.id;$('#modal').hidden=true;cur=null;await claimTool(id);openJob(id);};}
   if($('#jRel')){$('#jRel').disabled=false;$('#jRel').hidden=false;$('#jRel').onclick=releaseTool;}
 }
