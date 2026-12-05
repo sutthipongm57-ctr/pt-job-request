@@ -453,7 +453,12 @@ nav a:hover .ic,nav a.on .ic{color:var(--brand)}
 .btn .svi{width:16px;height:16px;vertical-align:-3px;margin-right:2px}
 h3 .svi{width:19px;height:19px;vertical-align:-3px;color:var(--brand)}
 .nic{color:var(--brand);display:inline-flex}.ni.urg .nic,.arow .nic{color:var(--bad)}
-.wds{margin-top:10px}.wdg{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px;margin-top:6px}
+.wds{margin-top:10px;color:var(--ink)}.wds>.row b{color:var(--ink);font-weight:600}
+.wdg.w7{grid-template-columns:repeat(7,minmax(0,1fr));max-width:560px}
+.wdg.w7 .wdc{min-height:46px;padding:4px 2px}.wdg.w7 .wdc b{font-size:12.5px;color:inherit}.wdc{color:var(--ink)}.wdc.full{color:#fff}
+.wdh{margin:6px 0 0;font-size:11.5px;color:var(--muted);font-weight:400}
+.wdnav{padding:2px 10px;font-size:15px;line-height:1.2}
+.wds>.row{max-width:560px}.wdg{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px;margin-top:6px}
 .wdc{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 4px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:12px;min-height:58px}
 .wdc small{color:var(--muted);font-size:11px}.wdc b{font-size:13px}.wdc i{font-style:normal;font-weight:700;height:16px;color:#fff}
 .wdc:hover{border-color:var(--brand)}.wdc.today{border-color:var(--brand);border-width:2px}
@@ -1890,13 +1895,13 @@ function toggleWd(j,d,ph,cycle=true){
   const tot=myDayTotal(d);if(next&&tot>1)toast(`⚠ วันที่ ${fmtD(d)} คุณลงไว้รวม ${tot} วันจากหลายงาน – ถ้าทำหลายงานในวันเดียว ลองใช้ครึ่งวัน (กดซ้ำ)`);
   return next;}
 function dayStrip(j,p,can){
-  const days=lastWorkDays(10,WDOFF?lastWorkDays(WDOFF*10+1)[0]:todayStr());const me=myTeam()||myName();const today=todayStr();
+  const days=lastWorkDays(7,WDOFF?lastWorkDays(WDOFF*7+1)[0]:todayStr());const me=myTeam()||myName();const today=todayStr();
   const W=wdOf(j,p.k);
-  return `<div class="wds"><div class="row between"><b style="font-size:13px">วันที่ได้ทำงานนี้ (${p.t})</b><span class="row"><button class="btn sm" data-wdn="1" title="ย้อนหลัง">◀</button><button class="btn sm" data-wdn="-1" ${WDOFF?'':'disabled'} title="ล่าสุด">▶</button></span></div>
-    <div class="wdg">${days.map(d=>{const mine=W.find(w=>w.d===d&&w.who===me);const others=W.filter(w=>w.d===d&&w.who!==me);const dt=new Date(d+'T00:00:00');
+  return `<div class="wds"><div class="row between"><b style="font-size:13px">วันที่ได้ทำงานนี้ (${p.t})</b><span class="row"><button class="btn sm wdnav" data-wdn="1" title="ย้อนหลัง 7 วันทำงาน">‹</button><button class="btn sm wdnav" data-wdn="-1" ${WDOFF?'':'disabled'} title="ใหม่กว่า">›</button></span></div>
+    <div class="wdg w7">${days.map(d=>{const mine=W.find(w=>w.d===d&&w.who===me);const others=W.filter(w=>w.d===d&&w.who!==me);const dt=new Date(d+'T00:00:00');
       return `<button class="wdc ${mine?(+mine.f===1?'full':'half'):''} ${d===today?'today':''}" data-wd="${d}" ${can?'':'disabled'} title="${others.length?'คนอื่นที่ลงวันนี้: '+esc(others.map(w=>w.who+(+w.f<1?' (½)':'')).join(', ')):'กดเพื่อลงวันทำงาน'}">
         <small>${DOW_TH[dt.getDay()]}</small><b>${dt.getDate()}/${dt.getMonth()+1}</b><i>${mine?(+mine.f===1?'✓':'½'):''}</i>${others.length?`<em>+${others.length}</em>`:''}</button>`;}).join('')}</div>
-    <p class="m" style="margin:4px 0 0">กด 1 ครั้ง = ทั้งวัน ✓ · 2 ครั้ง = ครึ่งวัน ½ · 3 ครั้ง = ลบ · วันหยุดไม่แสดง · ${W.length?`ลงไว้แล้ว ${W.reduce((a,w)=>a+(+w.f||1),0)} วัน${new Set(W.map(w=>w.who)).size>1?` (${[...new Set(W.map(w=>w.who))].join(', ')})`:''}`:'ยังไม่ได้ลงวันทำงาน'}</p></div>`;}
+    <p class="wdh">กด 1 ครั้ง = ทั้งวัน ✓ · 2 ครั้ง = ครึ่งวัน ½ · 3 ครั้ง = ลบ · วันหยุดไม่แสดง · ${W.length?`ลงไว้แล้ว ${W.reduce((a,w)=>a+(+w.f||1),0)} วัน${new Set(W.map(w=>w.who)).size>1?` (${[...new Set(W.map(w=>w.who))].join(', ')})`:''}`:'ยังไม่ได้ลงวันทำงาน'}</p></div>`;}
 function bindDayStrip(mb){
   mb.querySelectorAll('[data-wd]').forEach(b=>{b.disabled=b.disabled&&!b.closest('.wds');b.onclick=()=>{readFields(mb,cur);const p=curPhase(cur);toggleWd(cur,b.dataset.wd,p&&p.k);commitJob('',true);};});
   mb.querySelectorAll('[data-wdn]').forEach(b=>{b.onclick=()=>{WDOFF=Math.max(0,WDOFF+ +b.dataset.wdn);readFields(mb,cur);renderJob();};});}
