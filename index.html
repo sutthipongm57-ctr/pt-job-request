@@ -412,6 +412,40 @@ details.more>summary .m{font-weight:400;font-size:12.5px;margin-left:6px}
 .sec.cs.collapsed>h4.sh{margin-bottom:0}
 .sec.cs.collapsed>:not(.sh){display:none!important}
 .sec.cs>h4.sh:hover{color:var(--brand)}
+.ovh{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.ovtools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.ovtools select{width:auto;min-width:150px}
+.ovtools .seg button{border-radius:999px}
+.ov2{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,4fr);gap:14px}
+.ocard{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.och{display:flex;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line);font-size:14px}
+.omets{display:grid}.omets.c3{grid-template-columns:repeat(3,minmax(0,1fr))}.omets.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.om{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:2px;padding:14px 16px;border-left:1px solid var(--line);cursor:pointer;min-width:0}
+.om:first-child{border-left:0}.om:hover{background:var(--panel2)}.om[data-go]{cursor:pointer}.om:not([data-go]){cursor:default}
+.oml{font-size:13px;font-weight:600}.omv{font-size:26px;font-weight:700;line-height:1.2}.omv small{font-size:13px;font-weight:500;margin-left:4px;color:var(--muted)}
+.oms{font-size:12px;color:var(--muted)}.om.bad .omv{color:var(--bad)}.om.warn .omv{color:var(--warn)}
+.ovg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+.ocol{display:grid;gap:14px}.ov2b{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.och2{display:flex;justify-content:space-between;gap:10px;padding:14px 16px 6px}.och2 h3{margin:0;font-size:16px}.och2 p{margin:2px 0 0}.och2 select{width:auto;align-self:flex-start;height:auto;padding:6px 28px 6px 10px}.rings .empty,.tbars .empty{grid-column:1/-1}
+.oleg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:12px;color:var(--muted)}
+.oleg span::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:var(--c,var(--muted))}
+.oleg .o-od,.orow.o-od{--c:var(--bad)}.oleg .o-scr,.orow.o-scr{--c:#6250d6}.oleg .o-soon,.orow.o-soon{--c:var(--warn)}.oleg .o-run,.orow.o-run{--c:var(--info)}.oleg .o-pend,.orow.o-pend{--c:var(--idle)}
+.olist{padding:6px 16px 16px;max-height:560px;overflow:auto;display:grid;gap:6px}.olist.sm{max-height:300px}
+.orow{display:grid;grid-template-columns:110px minmax(0,1.6fr) minmax(0,1fr) 84px;gap:10px;align-items:center;padding:9px 12px;border:1px solid var(--line);border-left:4px solid var(--c);border-radius:10px;cursor:pointer;font-size:13px}
+.orow:hover{background:var(--panel2)}.orow small{display:block;color:var(--muted);font-size:11.5px}.orow.o-od{background:color-mix(in srgb,var(--bad) 6%,transparent)}
+.clamp1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.oc4{text-align:right}.odot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--c);margin-right:5px}
+.rings{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px;padding:8px 16px 16px}
+.rgc{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;border:1px solid var(--line);border-radius:12px;font-size:13px;text-align:center}.rgc:hover{background:var(--panel2)}
+.rgc small{color:var(--muted);font-size:11.5px}.rgv{font-size:17px;font-weight:700;fill:var(--ink)}.rgu{font-size:7px;fill:var(--muted)}
+.arow{display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-size:13px}.arow:hover{background:var(--panel2)}.arow small{display:block;color:var(--muted)}
+.okbox{display:flex;flex-direction:column;align-items:center;gap:6px;padding:30px 10px;background:var(--panel2);border-radius:10px;color:var(--ok);font-size:20px}.okbox b{color:var(--ink);font-size:14px}
+.tbars{display:grid;gap:10px;padding:8px 16px 16px}.tbar{all:unset;cursor:pointer;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.4fr) 30px;gap:8px;align-items:center;font-size:13px}
+.tbar i{display:block;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--brand) var(--w),var(--line) var(--w))}.tbar b{text-align:right}.tbar:hover span{color:var(--brand)}
+details.deep{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:0 0 4px}
+details.deep>summary{cursor:pointer;padding:14px 16px;list-style:none}details.deep>summary::-webkit-details-marker{display:none}
+details.deep>summary::before{content:'▸ '}details.deep[open]>summary::before{content:'▾ '}details.deep>summary .m{font-size:12.5px;margin-left:6px}
+details.deep>.card,details.deep>.cols2,details.deep>div{margin-left:12px;margin-right:12px}
+@media(max-width:1100px){.ov2,.ovg{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.omets.c4{grid-template-columns:repeat(2,minmax(0,1fr))}.omets.c3{grid-template-columns:repeat(3,minmax(0,1fr))}.om:nth-child(3){border-left:0}.ov2b{grid-template-columns:minmax(0,1fr)}.orow{grid-template-columns:90px minmax(0,1fr) 70px}.oc3{display:none}}
 .thm{border:1px solid #c5d1e4;background:#fff;border-radius:6px;padding:4px 8px;cursor:pointer;font-size:16px;line-height:1.4;color:var(--brand)}
 .thm:hover{background:var(--accent-soft)}
 </style>
@@ -812,6 +846,77 @@ function dimOf(key){
   if(key==='sub')return {t:'ผลิตใน/นอก',items:['01 In-house','02 Outsource','All'],lbl:v=>({'01 In-house':'ผลิตเอง','02 Outsource':'จ้างภายนอก','All':'ซื้อวัสดุ + ผลิตเอง'})[v]||v,val:j=>[j.subJob||'-'],go:v=>({subJob:v})};
   return {t:'Job LV.',items:DB.lists.lv,val:j=>[j.lv||'-'],go:v=>({lv:v})};
 }
+/* ===== Overview: clean top section ===== */
+let HP='m',OVL='all';try{HP=localStorage.getItem('pt-hp')||'m';}catch(e){}
+function periodMonths(p){const mi=MONTHS.indexOf(curMonth());if(p==='m')return [MONTHS[mi]];if(p==='3m')return MONTHS.slice(Math.max(0,mi-2),mi+1);if(p==='y')return MONTHS.slice(0,mi+1);return null;}
+function prevMonths(p){const mi=MONTHS.indexOf(curMonth());if(p==='m')return mi>0?[MONTHS[mi-1]]:null;if(p==='3m')return mi>=5?MONTHS.slice(mi-5,mi-2):null;return null;}
+const PLABEL={m:'เดือนนี้','3m':'3 เดือน',y:'ปีนี้',all:'ทั้งหมด'};
+function ovTop(J){
+  const P=periodMonths(HP),PP=prevMonths(HP);const inP=(m,ms)=>!ms||ms.includes(m);
+  const open=J.filter(isOpen),od=J.filter(overdue),scr=J.filter(needsScreen).length,pool=toolPool().filter(j=>J.includes(j)).length;
+  const reg=J.filter(j=>HP==='all'||inP(j.reg,P)),fin=J.filter(j=>j.status==='Finished'&&j.subStatus!=='Cancel'&&(HP==='all'?true:inP(j.finMonth,P)));
+  const regP=PP?J.filter(j=>PP.includes(j.reg)).length:null;
+  const ontime=fin.filter(j=>/^\d{4}/.test(j.planDate||'')&&/^\d{4}/.test(j.actionDate||'')),ok=ontime.filter(j=>j.actionDate<=j.planDate).length;
+  const cost=costLines(J).filter(l=>HP==='all'||(l.y===DATA_YEAR&&P.includes(l.m))).reduce((a,l)=>a+l.amt,0);
+  const M=(l,v,u,sub,go,cls)=>`<button class="om ${cls||''}" ${go?`data-go='${JSON.stringify(go)}'`:''}><span class="oml">${l}</span><span class="omv">${v}<small>${u}</small></span><span class="oms">${sub}</span></button>`;
+  const people=[...new Set([...DB.lists.design,...DB.lists.tooling,...DB.lists.support])].filter(p=>p&&p!=='-'&&p!=='All');
+  const nF=Object.values(HF).filter(Boolean).length;
+  /* open list */
+  const lvF=OVL==='all'?open:open.filter(j=>j.lv===OVL);
+  const urg=j=>{if(needsScreen(j))return 'scr';if(j.status==='Pending')return 'pend';const d=daysLeft(j);if(d!=null&&d<0)return 'od';if(d!=null&&d<=7)return 'soon';return 'run';};
+  const ORD={od:0,scr:1,soon:2,run:3,pend:4};
+  const L=lvF.slice().sort((a,b)=>ORD[urg(a)]-ORD[urg(b)]||(daysLeft(a)??999)-(daysLeft(b)??999));
+  const tag={od:['เลยกำหนด','bad'],scr:['รอคัดกรอง','warn'],soon:['ใกล้กำหนด','warn'],run:['กำลังทำ','info'],pend:['พักงาน','']};
+  const rows=L.slice(0,60).map(j=>{const u=urg(j);const d=daysLeft(j);const who=[j.design,j.tooling].filter(x=>x&&x!=='-').join(' / ');
+    return `<div class="orow o-${u}" data-open="${j.id}"><div class="oc1"><b>${esc(j.no)}</b><small>${esc(j.reg==='2025'?'ยกมา 2025':regLabel(j.reg))}</small></div>
+      <div class="oc2"><div class="clamp1">${esc(String(j.detail||'').split('\n')[0])}</div><small>${esc(j.dept||'')}</small></div>
+      <div class="oc3"><span class="odot"></span>${esc(SUBST_TH[j.subStatus]||j.subStatus||'')}<small>${esc(who||'ยังไม่มอบหมาย')}</small></div>
+      <div class="oc4">${d==null?'<b>–</b>':d<0?`<b class="over">เลย ${-d} วัน</b>`:`<b>${d} วัน</b>`}<small>${tag[u][0]}</small></div></div>`;}).join('');
+  /* rings by department: category split */
+  const scope=J.filter(j=>HP==='all'||inP(j.reg,P));
+  const depts=DB.lists.dept.map(dp=>({dp,js:scope.filter(j=>j.dept===dp)})).filter(x=>x.js.length).sort((a,b)=>b.js.length-a.js.length).slice(0,6);
+  const cats=DB.lists.cat;const CC=cats.map((c,i)=>PAL[i%PAL.length]);
+  const ring=(js)=>{const n=js.length,R=30,C=2*Math.PI*R;let off=0;const segs=cats.map((c,i)=>{const v=js.filter(j=>j.cat===c).length;if(!v)return '';const len=C*v/n;const s=`<circle r="${R}" cx="40" cy="40" fill="none" stroke="${CC[i]}" stroke-width="9" stroke-dasharray="${Math.max(0,len-1.5)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 40 40)"><title>${esc(c)}: ${v}</title></circle>`;off+=len;return s;}).join('');
+    return `<svg viewBox="0 0 80 80" width="92" height="92"><circle r="30" cx="40" cy="40" fill="none" stroke="var(--line)" stroke-width="9"/>${segs}<text x="40" y="41" text-anchor="middle" class="rgv">${n}</text><text x="40" y="53" text-anchor="middle" class="rgu">งาน</text></svg>`;};
+  /* job types top 5 */
+  const jt=JOBTYPE_CODES.map(([c,t])=>({c,t,n:scope.filter(j=>String(j.jobType||'').split('-').includes(c)).length})).filter(x=>x.n).sort((a,b)=>b.n-a.n).slice(0,5);const jmx=Math.max(1,...jt.map(x=>x.n));
+  /* attention list */
+  const att=[...(has('supervisor')?J.filter(j=>j.screen==='pending').map(j=>({j,i:'🧭',t:'รอคัดกรอง'})):[]),...toolPool().filter(j=>J.includes(j)).map(j=>({j,i:'🙋',t:`รอคนรับ ${Math.round(openWait(j)*10)/10} วัน`})),...od.slice().sort((a,b)=>daysLeft(a)-daysLeft(b)).slice(0,6).map(j=>({j,i:'⏰',t:`เลยกำหนด ${-daysLeft(j)} วัน`}))];
+  return `<div class="ovh"><div><div class="m" style="font-size:12.5px">ติดตามงาน / ภาพรวม</div><h1 style="margin:2px 0 0">ภาพรวม</h1><p class="sub" style="margin:2px 0 0">งาน Production Technology – ${fmtT(new Date().toISOString())}${nF?` · ตามตัวกรอง ${J.length} จาก ${DB.jobs.length} งาน`:''}</p></div>
+    <div class="ovtools"><div class="seg">${Object.entries(PLABEL).map(([k,t])=>`<button data-hp="${k}" class="${HP===k?'on':''}">${t}</button>`).join('')}</div>
+      <select id="hDept">${opts(DB.lists.dept,HF.dept,'ทุก Department')}</select><select id="hCat">${opts(DB.lists.cat,HF.cat,'ทุก Category')}</select><select id="hPer">${opts(people,HF.person,'ทุกคนในทีม')}</select>
+      ${nF?'<button class="btn sm" id="hClr">✕ ล้าง</button>':'<button class="btn sm" id="hClr" hidden></button>'}<button class="btn" id="hExp">📄 ส่งออกรายงาน</button></div></div>
+  ${backupWarn()}
+  <div class="ov2 mt">
+    <div class="ocard"><div class="och"><b>สถานะปัจจุบัน</b><span class="m">ข้อมูลเรียลไทม์</span></div><div class="omets c3">
+      ${M('งานค้างทั้งหมด',open.length,'งาน','ทุกขั้นตอนที่ยังไม่ปิดงาน',{status:'open'})}
+      ${M('รอดำเนินการ',scr+pool,'งาน',`รอคัดกรอง ${scr} · รอคนรับ ${pool}`,{status:'screen'},scr+pool?'warn':'')}
+      ${M('เลยกำหนด',od.length,'งาน',od.length?'เกิน SS. Finish Plan':'ไม่มีงานเลยกำหนด',{status:'overdue'},od.length?'bad':'')}</div></div>
+    <div class="ocard"><div class="och"><b>สรุปผล${PLABEL[HP]}</b><span class="m">${nF?'ตามตัวกรอง':'ทุก Department / ทุกประเภท'}</span></div><div class="omets c4">
+      ${M('งานเข้า',reg.length,'งาน',regP==null?(HP==='all'?'ตั้งแต่เริ่มบันทึก':'–'):reg.length===regP?'เท่ากับช่วงก่อนหน้า':`${reg.length>regP?'▲':'▼'} ${Math.abs(reg.length-regP)} จากช่วงก่อนหน้า`,HP==='m'?{reg:curMonth()}:null)}
+      ${M('ปิดงานแล้ว',fin.length,'งาน',reg.length?`คิดเป็น ${Math.round(fin.length/Math.max(1,reg.length)*100)}% ของงานเข้า`:'รวมงานที่ยกมาจากช่วงก่อน',HP==='m'?{status:'Finished',fin:curMonth()}:{status:'Finished'})}
+      ${M('ส่งมอบตรงเวลา',ontime.length?Math.round(ok/ontime.length*100):'–','%',ontime.length?`${ok} จาก ${ontime.length} งานที่ปิด`:'ยังไม่มีงานที่ปิด',null)}
+      ${M('ค่าใช้จ่าย',cost>=1e5?(cost/1e6).toFixed(2):baht(cost),cost>=1e5?'ล้านบาท':'บาท','จากใบสั่งซื้อและรายการในงาน',{cost:'1'})}</div></div>
+  </div>
+  <div class="ovg mt">
+    <div class="ocard ol"><div class="och2"><div><h3>งานที่ยังเปิด (${lvF.length})</h3><p class="m">เรียงจากเร่งด่วนที่สุด · คลิกเพื่อเปิดงาน</p>
+      <div class="oleg"><span class="o-od">เลยกำหนด</span><span class="o-scr">รอคัดกรอง</span><span class="o-soon">ใกล้กำหนด ≤ 7 วัน</span><span class="o-run">กำลังทำ</span><span class="o-pend">พักงาน</span></div></div>
+      <select id="ovLv"><option value="all">ทุกระดับ</option>${DB.lists.lv.map(l=>`<option ${OVL===l?'selected':''}>${esc(l)}</option>`).join('')}</select></div>
+      <div class="olist">${rows||'<p class="empty">ไม่มีงานค้าง</p>'}${L.length>60?`<button class="btn sm" data-go='{"status":"open"}' style="margin-top:8px">ดูทั้งหมด ${L.length} งาน</button>`:''}</div></div>
+    <div class="ocol">
+      <div class="ocard"><div class="och2"><div><h3>งานเข้าแยก Department</h3><p class="m">${PLABEL[HP]} · สีวงแหวน = Category · คลิกเพื่อเปิดรายการ</p>
+        <div class="oleg">${cats.map((c,i)=>`<span style="--c:${CC[i]}">${esc(c.replace(/^\d+\s*/,''))}</span>`).join('')}</div></div></div>
+        <div class="rings">${depts.map(x=>{const f=x.js.filter(j=>j.status==='Finished').length;return `<button class="rgc" data-go='${JSON.stringify({dept:x.dp,status:'all'})}'>${ring(x.js)}<b>${esc(x.dp.replace(/^\d+\s*/,'').replace(' Production',''))}</b><small>เสร็จ ${f} · ค้าง ${x.js.length-f}</small></button>`;}).join('')||'<p class="empty">ไม่มีงานในช่วงนี้</p>'}</div></div>
+      <div class="ov2b">
+        <div class="ocard"><div class="och2"><div><h3>ต้องติดตาม (${att.length})</h3><p class="m">รอคัดกรอง · รอคนรับ · เลยกำหนด</p></div></div>
+          <div class="olist sm">${att.length?att.slice(0,8).map(a=>`<div class="arow" data-open="${a.j.id}"><span>${a.i}</span><div><b>${esc(a.j.no)}</b><small>${esc(a.t)}</small></div></div>`).join(''):'<div class="okbox">✓<b>ไม่มีงานที่ต้องติดตาม</b></div>'}</div></div>
+        <div class="ocard"><div class="och2"><div><h3>ประเภทงานที่พบบ่อย</h3><p class="m">Job Type 5 อันดับ · ${PLABEL[HP]}</p></div></div>
+          <div class="tbars">${jt.map(x=>`<button class="tbar" data-go='${JSON.stringify({jt:x.c,status:'all'})}'><span>${x.c} ${esc(x.t)}</span><i style="--w:${x.n/jmx*100}%"></i><b>${x.n}</b></button>`).join('')||'<p class="empty">ไม่มีข้อมูล</p>'}</div></div>
+      </div>
+    </div>
+  </div>`;}
+
+let DEEP=null;try{DEEP=localStorage.getItem('pt-deep');}catch(e){}
 function vHome(){
   const J=hJobs();const m=curMonth();
   const act=J.filter(isActive),od=J.filter(overdue),pend=J.filter(j=>j.status==='Pending'),scr=J.filter(needsScreen).length;
@@ -823,31 +928,8 @@ function vHome(){
   const t=(v,l,sub,c,go,alert)=>`<button class="kt ${alert&&v>0?'al':''} ${v===0?'zero':''}" style="--c:${c}" data-go='${JSON.stringify(go)}'><span class="kl">${l}</span><span class="kv">${v}</span><span class="ks">${sub}</span></button>`;
   const people=[...new Set([...DB.lists.design,...DB.lists.tooling,...DB.lists.support])].filter(p=>p&&p!=='-'&&p!=='All');
   const nF=Object.values(HF).filter(Boolean).length;
-  return `<div class="row between"><div><h1>ภาพรวมงาน Production Technology</h1>
-  <p class="sub">ข้อมูล ณ ${fmtD(todayStr())} · ${nF?`ตามตัวกรอง ${J.length} จาก ${DB.jobs.length} งาน`:`งานทั้งหมด ${J.length} งาน`}</p></div>
-  <a class="btn pri" href="#new">➕ ลงทะเบียนงานใหม่</a></div>
-  ${backupWarn()}
-  <div class="hfil card mt"><b>ตัวกรอง</b>
-    <select id="hDept">${opts(DB.lists.dept,HF.dept,'ทุก Department')}</select>
-    <select id="hCat">${opts(DB.lists.cat,HF.cat,'ทุก Category')}</select>
-    <select id="hPer">${opts(people,HF.person,'ทุกคนในทีม')}</select>
-    <button class="btn sm" id="hClr" ${nF?'':'disabled'}>✕ ล้างตัวกรอง</button>
-    <span class="m">มีผลกับทุกกราฟในหน้านี้</span></div>
-  <div class="kgrid mt">
-    <section class="kgrp"><h4>ต้องดำเนินการ</h4><div class="krow">
-      ${t(scr,'รอคัดกรอง',scr?'หัวหน้างานยังไม่คัดกรอง':'คัดกรองครบแล้ว','#6250d6',{status:'screen'},1)}
-      ${t(od.length,'เลยกำหนด','เกิน SS. Finish Plan','#d03b3b',{status:'overdue'},1)}
-      ${t(soon.length,'ใกล้ครบกำหนด','ภายใน 7 วัน','#c46a00',{status:'soon'},1)}
-      ${(()=>{const n=J.filter(slaOver).length;return t(n,'เกินเป้าขั้นตอน','ออกแบบ / ใบเสนอราคา / ผลิต','#a33ea1',{status:'sla'},1);})()}
-      ${t(pend.length,'พักงาน','สถานะ Pending','#6d797d',{status:'Pending'},0)}
-    </div></section>
-    <section class="kgrp"><h4>เดือนนี้ (${MONTH_TH[m]} ${String(DATA_YEAR+543).slice(2)})</h4><div class="krow">
-      ${t(regM.length,'ลงทะเบียน',delta(regM.length,regP),'#2a78d6',{reg:m},0)}
-      ${t(finM.length,'ปิดงาน',delta(finM.length,finP),'#1baf7a',{status:'Finished',fin:m},0)}
-      ${t(J.filter(isOpen).length,'งานในมือ',`กำลังทำ ${act.length} · พัก ${pend.length}${scr?` · รอคัดกรอง ${scr}`:''}`,'var(--ink)',{status:'open'},0)}
-    </div></section>
-  </div>
-
+  return `${ovTop(J)}
+  <details class="deep mt" id="deep" ${DEEP==='1'?'open':''}><summary><b>วิเคราะห์เชิงลึก</b> <span class="m">ค่าใช้จ่าย · แนวโน้มรายเดือน · สัดส่วนงาน · ความเสี่ยง · ภาระงาน · เป้าหมายรายขั้นตอน</span></summary>
   ${costDash(J)}
   <div class="card mt"><div class="chd"><div><h3>แนวโน้มรายเดือน ${DATA_YEAR}</h3><p class="m">ชี้ที่แท่งเพื่อดูตัวเลข · คลิกเพื่อเปิดรายการงาน</p></div>
     ${segBtns('trend',[['io','งานเข้า vs ปิดงาน'],['route','งานเข้าแยกเส้นทางงาน'],['cat','งานเข้าแยก Category'],['dept','งานเข้าแยก Department']])}</div>
@@ -876,7 +958,7 @@ function vHome(){
   <div class="cols2 mt">
     <div class="card"><h3>เลยกำหนด (${od.length})</h3>${mini(od.sort((a,b)=>a.planDate.localeCompare(b.planDate)).slice(0,8))}</div>
     <div class="card"><h3>ผลงานตามเป้าหมาย (ขั้นที่ทำเสร็จในระบบ)</h3>${slaStats(J)}</div>
-  </div>
+  </div></details>
   <div class="tip" id="gTip" hidden></div>`;
 }
 function trendChart(J){
@@ -1015,7 +1097,7 @@ function mini(rows){
   if(!rows.length)return `<p class="empty">ไม่มีรายการ</p>`;
   return `<div class="tw"><table><tbody>${rows.map(j=>`<tr class="click" data-open="${j.id}"><td class="id">${esc(j.no)}<div class="m">${esc(j.design)} / ${esc(j.tooling)}</div></td><td><div class="clamp" style="min-width:120px">${esc(j.detail)}</div></td><td>${prog(j)}</td><td class="num ${overdue(j)?'over':''}">${fmtD(j.planDate)}</td></tr>`).join('')}</tbody></table></div>`;
 }
-function backupWarn(){
+function backupWarn(){if(REMOTE)return "";
   const last=DB.backupAt;const days=last?Math.floor((Date.now()-new Date(last))/864e5):null;
   if(days!=null&&days<1)return '';
   return `<div class="note ${storageOK?'warn':'bad'}">💾 ข้อมูลที่แก้ไขเก็บอยู่ในเบราว์เซอร์เครื่องนี้เท่านั้น ${last?`สำรองล่าสุด ${fmtD(last.slice(0,10))}`:'ยังไม่เคยสำรอง'} – <a href="#data">สำรอง / นำออกเป็น Excel</a></div>`;
@@ -1028,6 +1110,10 @@ AFTER.home=()=>{
   document.querySelectorAll('[data-hv]').forEach(b=>b.onclick=()=>{const [k,v]=b.dataset.hv.split(':');HV[k]=v;const y=scrollY;route();scrollTo(0,y);});
   [['hDept','dept'],['hCat','cat'],['hPer','person']].forEach(([id,k])=>$('#'+id).onchange=e=>{HF[k]=e.target.value;const y=scrollY;route();scrollTo(0,y);});
   $('#hClr').onclick=()=>{HF={dept:'',cat:'',person:''};route();};
+  document.querySelectorAll('[data-hp]').forEach(b=>b.onclick=()=>{HP=b.dataset.hp;try{localStorage.setItem('pt-hp',HP);}catch(e){}const y=scrollY;route();scrollTo(0,y);});
+  if($('#ovLv'))$('#ovLv').onchange=e=>{OVL=e.target.value;const y=scrollY;route();scrollTo(0,y);};
+  if($('#hExp'))$('#hExp').onclick=()=>exportX(hJobs());
+  if($('#deep'))$('#deep').addEventListener('toggle',e=>{DEEP=e.target.open?'1':'0';try{localStorage.setItem('pt-deep',DEEP);}catch(_){}});
   bindOpen();bindTips(document.getElementById('main'));
 };
 
