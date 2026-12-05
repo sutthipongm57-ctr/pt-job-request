@@ -1324,6 +1324,8 @@ function screenForm(j){
     <h4 class="h4">1. ความเร่งด่วน (Job LV.) <b class="req">*</b></h4>
     <div class="tpick">${L.lv.map(l=>`<label><input type="radio" name="lv" value="${esc(l)}" ${j.lv===l?'checked':''}><span>${lvChip(l)}<small>${esc(LV_HELP[l]||'')}</small></span></label>`).join('')}</div>
 
+    ${j.cat==='06 Activity'?`<div class="note mt" id="s23note">📝 งาน <b>06 Activity</b> – ข้ามข้อ 2 (ความยากง่าย) และข้อ 3 (ลักษณะงาน) <button type="button" class="btn sm" id="catEd2" style="margin-left:6px">เปลี่ยนประเภทคำขอ</button></div>`:''}
+    <div id="s23" ${j.cat==='06 Activity'?'hidden':''}>
     <h4 class="h4">2. ความยากง่าย และผลกระทบ <b class="req">*</b> <span class="m" style="font-weight:400">คะแนนรวม 4–6 ง่าย · 7–9 ปานกลาง · 10–12 ยาก</span></h4>
     <div class="sgrid">${SCORE.map(([k,t,lv])=>`<div class="srow"><b>${t}</b><div class="seg">${lv.map((d,i)=>`<label title="${esc(d)}"><input type="radio" name="${k}" value="${i+1}" ${+j[k]===i+1?'checked':''}><span><em>${i+1}</em>${esc(d)}</span></label>`).join('')}</div></div>`).join('')}</div>
     <div class="row mt"><span>คะแนนรวม <b id="scSum">${sc??'–'}</b> / 12 → <b id="scDiff" class="chip ${sc>9?'bad':sc>6?'warn':sc?'ok':''}">${diffOf(sc)||'ยังให้คะแนนไม่ครบ'}</b></span>
@@ -1339,6 +1341,7 @@ function screenForm(j){
       <label class="full">Job Type<span class="jt" id="sjt">${JOBTYPE_CODES.map(([c,t])=>`<label><input type="checkbox" value="${c}" ${codes.includes(c)?'checked':''}>${c} ${t}</label>`).join('')}</span></label>
     </div>
 
+    </div>
     <h4 class="h4">4. มอบหมายงาน <b class="req">*</b> <span class="m" style="font-weight:400">ในวงเล็บ = งานที่ค้าง · คิวงาน = วันทำงานที่ต้องใช้ตามเป้าหมาย (ประมาณ)</span></h4>
     <div class="g4">
       <label>Design Team${pick('design',L.design)}</label>
@@ -1397,20 +1400,23 @@ AFTER.screen=()=>{
     if(!routeTouched){const t=readScreen({...j0});$('#sRoute').value=inferRoute(t);}upd();rInfo();});
   bindSub();
   $('#catEd').onclick=()=>{$('#catBox').hidden=true;f.querySelector('[data-s=cat]').hidden=false;f.querySelector('[data-s=cat]').focus();};
+  if($('#catEd2'))$('#catEd2').onclick=()=>{$('#s23').hidden=false;$('#s23note').hidden=true;$('#catEd').click();};
+  f.querySelector('[data-s=cat]').addEventListener('change',e=>{const a=e.target.value==='06 Activity';$('#s23').hidden=a;if($('#s23note'))$('#s23note').hidden=!a;});
   f.querySelector('[data-s=cat]').onchange=e=>{$('#sSubT').innerHTML=subTypeRadios(e.target.value,'');$('#subReq').textContent=(REQ_TYPES[e.target.value]||[]).length?'*':'';bindSub();};
   f.querySelectorAll('[data-plus]').forEach(b=>b.onclick=()=>{f.querySelector('[data-s=planDate]').value=b.dataset.plus;});
   f.querySelectorAll('[data-dec]').forEach(b=>b.onclick=()=>{
     const j=readScreen({...j0});const dec=b.dataset.dec;const miss=[];const who=myName();
     if(dec==='accept'){
-      if((REQ_TYPES[j.cat]||[]).length&&!j.reqSubType)miss.push('หัวข้อย่อยของประเภทคำขอ');
-      if(!j.lv)miss.push('ความเร่งด่วน');if(scoreOf(j)==null)miss.push(`คะแนนให้ครบ ${SCORE.length} ข้อ`);
+      const act=j.cat==='06 Activity';if(act&&!j.subJob)j.subJob='01 In-house';
+      if(!act&&(REQ_TYPES[j.cat]||[]).length&&!j.reqSubType)miss.push('หัวข้อย่อยของประเภทคำขอ');
+      if(!j.lv)miss.push('ความเร่งด่วน');if(!act&&scoreOf(j)==null)miss.push(`คะแนนให้ครบ ${SCORE.length} ข้อ`);
       if(!j.subJob)miss.push('ผลิตใน / นอก');if([j.design,j.tooling].every(x=>!x||x==='-'))miss.push('มอบหมาย Design หรือ Tooling อย่างน้อย 1 คน');
       if(!j.planDate)miss.push('SS. Finish Plan');
     }else if((j.screenNote||'').length<5)miss.push('หมายเหตุ / เหตุผล');
     if(miss.length){$('#smsg').innerHTML=`<div class="note bad">ยังขาด: ${miss.join(', ')}</div>`;return;}
     if(dec==='accept'){Object.assign(j,{screen:'done',screenedBy:who,screenedAt:todayStr(),subStatus:'01 Req. Analysis',ach:.1,status:'In progress',actionDate:todayStr()});
       if(j.tooling===OPEN_T)j.toolOpenAt=todayStr();
-      addLog(j,`คัดกรอง: รับงาน · ${ROUTES[j.route][0]} · ${j.lv} · ${j.difficulty} (${j.score}) · ${j.subJob} · ${j.design}/${j.tooling} · กำหนด ${fmtD(j.planDate)}`);}
+      addLog(j,`คัดกรอง: รับงาน · ${ROUTES[j.route][0]} · ${j.lv} · ${j.cat==='06 Activity'?'Activity':`${j.difficulty} (${j.score})`} · ${j.subJob} · ${j.design}/${j.tooling} · กำหนด ${fmtD(j.planDate)}`);}
     if(dec==='return'){Object.assign(j,{screen:'returned',screenedBy:who,screenedAt:todayStr()});addLog(j,'ส่งกลับขอข้อมูลเพิ่ม: '+j.screenNote);}
     if(dec==='reject'){Object.assign(j,{screen:'rejected',screenedBy:who,screenedAt:todayStr(),subStatus:'Cancel',status:'Finished',ach:1,actionDate:todayStr(),finMonth:curMonth()});addLog(j,'ไม่รับงาน: '+j.screenNote);}
     DB.jobs[DB.jobs.findIndex(x=>x.id===j.id)]=j;save();scrSel=null;route();updateBadge();
