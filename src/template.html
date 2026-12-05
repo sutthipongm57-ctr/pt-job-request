@@ -640,8 +640,8 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const pad=n=>String(n).padStart(2,'0');
 const todayStr=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;};
 const curMonth=()=>MONTHS[new Date().getMonth()];
-function fmtT(iso){const d=new Date(iso);if(isNaN(d))return '–';return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${String(d.getFullYear()).slice(2)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;}
-function fmtD(s){if(!s)return '–';const p=String(s).split('-');return p.length===3?`${p[2]}/${p[1]}/${p[0].slice(2)}`:esc(s);}
+function fmtT(iso){const d=new Date(iso);if(isNaN(d))return '–';return `${pad(d.getDate())}-${MONTHS[d.getMonth()]}-${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;}
+function fmtD(s){if(!s)return '–';const p=String(s).slice(0,10).split('-');return p.length===3&&/^\d{4}$/.test(p[0])&&MONTHS[+p[1]-1]?`${p[2]}-${MONTHS[+p[1]-1]}-${p[0]}`:esc(s);}
 function toast(t){const el=document.createElement('div');el.className='toast';el.textContent=t;document.body.appendChild(el);setTimeout(()=>el.remove(),3000);}
 function promptDialog(html,label,ok='ตกลง'){return new Promise(res=>{const d=document.createElement('div');d.className='dlg';d.innerHTML=`<div class="box">${html}<label style="display:block;margin-top:8px">${esc(label)}<textarea id="pdIn" rows="3" style="width:100%"></textarea></label><div class="actions"><button class="btn" data-a="0">ยกเลิก</button><button class="btn pri" data-a="1">${esc(ok)}</button></div></div>`;d.onclick=e=>{const a=e.target.dataset.a;if(a!==undefined){const v=d.querySelector('#pdIn').value;d.remove();res(a==='1'?v:null);}};document.body.appendChild(d);setTimeout(()=>{const t=d.querySelector('#pdIn');if(t)t.focus();},50);});}
 function askDialog(html,ok='ตกลง'){return new Promise(res=>{const d=document.createElement('div');d.className='dlg';d.innerHTML=`<div class="box">${html}<div class="actions"><button class="btn" data-a="0">ยกเลิก</button><button class="btn pri" data-a="1">${esc(ok)}</button></div></div>`;d.onclick=e=>{const a=e.target.dataset.a;if(a!==undefined){d.remove();res(a==='1');}};document.body.appendChild(d);});}
@@ -1902,7 +1902,7 @@ function dayStrip(j,p,can){
     <div class="wdg w7">${days.map(d=>{const mine=W.find(w=>w.d===d&&w.who===me);const others=W.filter(w=>w.d===d&&w.who!==me);const dt=new Date(d+'T00:00:00');
       const fut=d>today,off=!isWork(dt);
       return `<button class="wdc ${mine?(+mine.f===1?'full':'half'):''} ${d===today?'today':''} ${off?'off':''} ${fut?'fut':''}" data-wd="${d}" ${can?'':'data-lock="1"'} ${can&&!fut?'':'disabled'} title="${others.length?'คนอื่นที่ลงวันนี้: '+esc(others.map(w=>w.who+(+w.f<1?' (½)':'')).join(', ')):'กดเพื่อลงวันทำงาน'}">
-        <small>${DOW_TH[dt.getDay()]}</small><b>${dt.getDate()}/${dt.getMonth()+1}</b><i>${mine?(+mine.f===1?'✓':'½'):''}</i>${others.length?`<em>+${others.length}</em>`:''}</button>`;}).join('')}</div>
+        <small>${DOW_TH[dt.getDay()]}</small><b>${pad(dt.getDate())}-${MONTHS[dt.getMonth()]}</b><i>${mine?(+mine.f===1?'✓':'½'):''}</i>${others.length?`<em>+${others.length}</em>`:''}</button>`;}).join('')}</div>
     <p class="wdh">กด 1 ครั้ง = ทั้งวัน ✓ · 2 ครั้ง = ครึ่งวัน ½ · 3 ครั้ง = ลบ · วันหยุดสีจาง (ลงได้ถ้ามาทำงาน) · ${W.length?`ลงไว้แล้ว ${W.reduce((a,w)=>a+(+w.f||1),0)} วัน${new Set(W.map(w=>w.who)).size>1?` (${[...new Set(W.map(w=>w.who))].join(', ')})`:''}`:'ยังไม่ได้ลงวันทำงาน'}</p></div>`;}
 function bindDayStrip(mb){
   mb.querySelectorAll('[data-wd]').forEach(b=>{b.disabled=b.classList.contains('fut')||b.dataset.lock==='1';b.onclick=()=>{readFields(mb,cur);const p=curPhase(cur);toggleWd(cur,b.dataset.wd,p&&p.k);commitJob('',true);};});
@@ -1912,7 +1912,7 @@ function daysDialog(title,fromIso){return new Promise(res=>{
   let from=String(fromIso||todayStr()).slice(0,10);const all=[];const d=new Date(from+'T00:00:00');let g=0;while(ds(d)<=todayStr()&&g++<400){if(isWork(d))all.push(ds(d));d.setDate(d.getDate()+1);}
   const days=all.slice(-20);const dlg=document.createElement('div');dlg.className='dlg';
   dlg.innerHTML=`<div class="box" style="max-width:560px;width:94vw"><h3 style="margin:0 0 4px">${title}</h3><p class="m" style="margin:0 0 8px">ติ๊กวันที่ได้ทำงานนี้จริง (ใช้นับเทียบเป้าหมาย) · กดซ้ำเป็นครึ่งวัน</p>
-    <div class="wdg">${days.map(x=>{const dt=new Date(x+'T00:00:00');return `<button class="wdc" data-dd="${x}"><small>${DOW_TH[dt.getDay()]}</small><b>${dt.getDate()}/${dt.getMonth()+1}</b><i></i></button>`;}).join('')||'<p class="m">ไม่มีวันทำงานให้เลือก</p>'}</div>
+    <div class="wdg">${days.map(x=>{const dt=new Date(x+'T00:00:00');return `<button class="wdc" data-dd="${x}"><small>${DOW_TH[dt.getDay()]}</small><b>${pad(dt.getDate())}-${MONTHS[dt.getMonth()]}</b><i></i></button>`;}).join('')||'<p class="m">ไม่มีวันทำงานให้เลือก</p>'}</div>
     <div class="actions"><button class="btn" data-a="skip">ไม่ระบุ</button><button class="btn" data-a="0">ยกเลิก</button><button class="btn pri" data-a="1">บันทึก</button></div></div>`;
   document.body.appendChild(dlg);const sel={};
   dlg.querySelectorAll('[data-dd]').forEach(b=>b.onclick=()=>{const k=b.dataset.dd;sel[k]=!sel[k]?1:sel[k]===1?0.5:0;if(!sel[k])delete sel[k];b.className='wdc '+(sel[k]===1?'full':sel[k]===.5?'half':'');b.querySelector('i').textContent=sel[k]===1?'✓':sel[k]===.5?'½':'';});
@@ -2023,7 +2023,7 @@ function ganttAxis(x0,days,W,L,H,T){
   const cw=(W-L)/days;let s='';
   for(let i=0;i<days;i++){const d=dAdd(x0,i),dt=new Date(d+'T00:00:00');const x=L+i*cw;
     if(!isWork(dt))s+=`<rect x="${x}" y="${T}" width="${cw}" height="${H-T}" class="gw"/>`;
-    if(dt.getDay()===1||i===0)s+=`<line x1="${x}" x2="${x}" y1="${T-18}" y2="${H}" class="gl"/><text x="${x+3}" y="${T-6}" class="gx">${dt.getDate()} ${MONTH_TH[MONTHS[dt.getMonth()]]}</text>`;}
+    if(dt.getDay()===1||i===0)s+=`<line x1="${x}" x2="${x}" y1="${T-18}" y2="${H}" class="gl"/><text x="${x+3}" y="${T-6}" class="gx">${pad(dt.getDate())}-${MONTHS[dt.getMonth()]}</text>`;}
   return {s,cw};
 }
 function ganttPeople(){
@@ -2089,7 +2089,7 @@ function checkinDialog(force){
   const d=document.createElement('div');d.className='dlg';
   const chip=(j,ph,day,lab)=>{const w=myWd(j,day);return `<button class="wdc sm ${w?(+w.f===1?'full':'half'):''}" data-cw="${j.id}|${day}|${ph}"><small>${lab}</small><i>${w?(+w.f===1?'✓':'½'):''}</i></button>`;};
   const row=(j,right)=>`<div class="cirow"><div><b>${esc(j.no)}</b> ${lvChip(j.lv)}<div class="m clamp">${esc(String(j.detail).slice(0,90))}</div></div><div class="cir">${right}</div></div>`;
-  const dd=x=>{const t=new Date(x+'T00:00:00');return `${DOW_TH[t.getDay()]} ${t.getDate()}/${t.getMonth()+1}`;};
+  const dd=x=>{const t=new Date(x+'T00:00:00');return `${DOW_TH[t.getDay()]} ${pad(t.getDate())}-${MONTHS[t.getMonth()]}`;};
   d.innerHTML=`<div class="box" style="max-width:600px;width:94vw;max-height:86vh;overflow:auto"><h3 style="margin:0 0 4px">${ic('checkin')} ลงวันทำงาน</h3><p class="m" style="margin:0 0 10px">ติ๊กงานที่ได้ทำ · กด 1 ครั้ง = ทั้งวัน · 2 ครั้ง = ครึ่งวัน · 3 ครั้ง = ลบ · ใช้นับเวลาเทียบเป้าหมายแทนการกดเริ่ม/พัก</p>
     ${mine.length?`<div class="cirow" style="border:0;padding-bottom:0"><b class="m">งานของคุณ (ถึงคิวแล้ว)</b><div class="m" style="display:flex;gap:6px"><span style="width:64px;text-align:center">${dd(yd)}</span><span style="width:64px;text-align:center">วันนี้</span></div></div>
       ${[...new Map(mine.map(i=>[i.j.id,i])).values()].map(i=>row(i.j,`<span class="m" style="white-space:normal;text-align:right;width:70px">${i.p.t}<br>${i.p.used}/${i.p.target} วัน</span>${chip(i.j,i.p.k,yd,dd(yd))}${chip(i.j,i.p.k,td,'วันนี้')}`)).join('')}`:''}
