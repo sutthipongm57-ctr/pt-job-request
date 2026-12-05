@@ -789,7 +789,7 @@ const PAL=['#2a78d6','#eb6834','#1baf7a','#eda100','#e87ba4','#008300','#6250d6'
 const SEQ=['#cde2fb','#9ec5f4','#6da7ec','#3987e5','#256abf','#184f95','#0d366b'];
 const LV_ORD={'Low':'#86b6ef','Medium':'#3987e5','High':'#1c5cab','Super High':'#0d366b'};
 let HF={dept:'',cat:'',person:''};let HV={trend:'io',donut:'route',heat:'dept'};
-function hJobs(){return DB.jobs.filter(j=>(!HF.dept||j.dept===HF.dept)&&(!HF.cat||j.cat===HF.cat)&&(!HF.person||[j.design,j.tooling,j.support].includes(HF.person)));}
+function hJobs(){return DB.jobs.filter(j=>(!HF.dept||j.dept===HF.dept)&&(!HF.cat||j.cat===HF.cat)&&(!HF.person||[j.design,j.tooling,j.support,...(j.participants||[])].includes(HF.person)));}
 function hGo(p){goList({...(HF.dept?{dept:HF.dept}:{}),...(HF.cat?{cat:HF.cat}:{}),...(HF.person?{person:HF.person}:{}),...p});}
 const tipAttr=h=>`data-tip="${esc(h)}"`;
 function niceMax(v){const steps=[4,8,10,20,25,40,50,60,80,100,120,150,200,250,300,400,500];return steps.find(s=>s>=v)||Math.ceil(v/100)*100;}
@@ -977,7 +977,7 @@ function onTimeChart(J){
 function workload(J){
   const open=J.filter(j=>isActive(j)||j.status==='Pending');const lvs=['Super High','High','Medium','Low'];
   const ppl=[...new Set([...DB.lists.design,...DB.lists.tooling,...DB.lists.support])].filter(p=>p&&p!=='-');
-  const rows=ppl.map(p=>{const js=open.filter(j=>[j.design,j.tooling,j.support].includes(p));return {p,js,c:lvs.map(l=>js.filter(j=>j.lv===l).length),other:js.filter(j=>!lvs.includes(j.lv)).length,od:js.filter(overdue).length};}).filter(r=>r.js.length).sort((a,b)=>b.js.length-a.js.length);
+  const rows=ppl.map(p=>{const js=open.filter(j=>[j.design,j.tooling,j.support,...(j.participants||[])].includes(p));return {p,js,c:lvs.map(l=>js.filter(j=>j.lv===l).length),other:js.filter(j=>!lvs.includes(j.lv)).length,od:js.filter(overdue).length};}).filter(r=>r.js.length).sort((a,b)=>b.js.length-a.js.length);
   const mx=Math.max(1,...rows.map(r=>r.js.length));
   return `<div class="legend" style="margin:0 0 6px">${lvs.map(l=>`<span><b style="background:${LV_ORD[l]}"></b>${l}</span>`).join('')}<span><b style="background:#c9cfd2"></b>ไม่ระบุ</span></div>
   ${rows.map(r=>`<div class="wl" data-gl='${JSON.stringify({person:r.p,status:'open'})}' ${tipAttr(`<b>${esc(r.p)}</b> · ${r.js.length} งาน${lvs.map((l,i)=>r.c[i]?`<div><i style="background:${LV_ORD[l]}"></i>${l} <b>${r.c[i]}</b></div>`:'').join('')}${r.other?`<div>ไม่ระบุ ${r.other}</div>`:''}${r.od?`<div class="over">เลยกำหนด ${r.od}</div>`:''}`)}>
@@ -1036,7 +1036,7 @@ function filtered(){
     if(f.design&&j.design!==f.design)return false;
     if(f.tooling&&j.tooling!==f.tooling)return false;
     if(f.fin&&j.finMonth!==f.fin)return false;
-    if(f.person&&![j.design,j.tooling,j.support].includes(f.person))return false;
+    if(f.person&&![j.design,j.tooling,j.support,...(j.participants||[])].includes(f.person))return false;
     if(f.jt&&!String(j.jobType||'').split('-').includes(f.jt))return false;
     if(f.subJob&&(j.subJob||'-')!==f.subJob)return false;
     if(f.rg&&(j.subStatus==='Cancel'||routeGroup(j)!==f.rg))return false;
@@ -1168,9 +1168,46 @@ const REQ_TYPES={
   '03 Layout':[['3.1','ออกแบบ Layout แนวคิด (Concept Design)','D'],['3.2','แก้ไขแบบ Layout เท่านั้น (Drawing Revision)','D']],
   '04 Project':[],'05 Document':[],'06 Activity':[]
 };
+/* ===== Activity: short record (training, 5S, patrol …) – saved as finished, no screening ===== */
+const ACT_TYPES=[['T','อบรม / Training'],['5S','5ส / ทำความสะอาด'],['P','Patrol / ตรวจพื้นที่'],['M','ประชุม / สัมมนา'],['AC','กิจกรรมอื่น ๆ']];
+const canActivity=()=>has('member')||has('registrar')||has('supervisor')||has('admin');
+function teamNames(){return [...new Set([...DB.lists.design,...DB.lists.tooling,...DB.lists.support])].filter(p=>p&&!['-','All',OPEN_T].includes(p));}
+function actNo(date){const ymd=String(date).replace(/-/g,'').slice(2);const head=`ACT-${ymd}`;const n=DB.jobs.filter(j=>String(j.no).startsWith(head)).length;return n?`${head}-${n+1}`:head;}
+function activityDialog(){
+  const me=myTeam();const T=teamNames();
+  const d=document.createElement('div');d.className='dlg';
+  d.innerHTML=`<div class="box" style="max-width:560px;width:94vw;max-height:88vh;overflow:auto"><h3 style="margin:0 0 4px">📝 บันทึก Activity</h3>
+    <p class="m" style="margin:0 0 10px">สำหรับกิจกรรมที่ทำเสร็จแล้ว เช่น อบรม 5ส Patrol · บันทึกเป็นงานเสร็จทันที ไม่ต้องผ่านหน้าคัดกรอง</p>
+    <div style="display:grid;gap:10px">
+      <div><b style="font-size:13px">ประเภท</b><div class="checks" id="aType" style="margin-top:4px">${ACT_TYPES.map(([v,t],i)=>`<label><input type="radio" name="atype" value="${v}" ${i===0?'checked':''}>${esc(t)}</label>`).join('')}</div></div>
+      <label><span>ชื่อกิจกรรม <b class="req">*</b></span><input id="aName" placeholder="เช่น อบรม QC 7 Tools, 5ส ประจำเดือน"></label>
+      <div class="g4" style="grid-template-columns:1fr 1fr"><label><span>วันที่ <b class="req">*</b></span><input type="date" id="aDate" value="${todayStr()}"></label>
+      <label>ชั่วโมง (ถ้ามี)<input type="number" id="aHrs" min="0" step="0.5" placeholder="เช่น 2"></label></div>
+      <div><b style="font-size:13px">ผู้เข้าร่วม <b class="req">*</b></b> <button class="btn sm" id="aAll" type="button" style="margin-left:6px">เลือกทั้งทีม</button>
+        <div class="checks" id="aWho" style="margin-top:4px">${T.map(p=>`<label><input type="checkbox" value="${esc(p)}" ${p===me?'checked':''}>${esc(p)}</label>`).join('')}</div></div>
+      <label>หมายเหตุ (ถ้ามี)<input id="aNote" placeholder="เช่น ผู้สอน สถานที่ ผลที่ได้"></label>
+      <div id="aMsg"></div>
+    </div>
+    <div class="actions"><button class="btn" data-a="x">ยกเลิก</button><button class="btn pri" data-a="ok">บันทึก</button></div></div>`;
+  document.body.appendChild(d);setTimeout(()=>d.querySelector('#aName').focus(),50);
+  d.querySelector('#aAll').onclick=()=>{const cs=[...d.querySelectorAll('#aWho input')];const all=cs.every(c=>c.checked);cs.forEach(c=>c.checked=!all);};
+  d.querySelector('[data-a=x]').onclick=()=>d.remove();
+  d.querySelector('[data-a=ok]').onclick=()=>{
+    const name=d.querySelector('#aName').value.trim(),date=d.querySelector('#aDate').value,hrs=d.querySelector('#aHrs').value,note=d.querySelector('#aNote').value.trim();
+    const type=(d.querySelector('input[name=atype]:checked')||{}).value||'AC';const who=[...d.querySelectorAll('#aWho input:checked')].map(c=>c.value);
+    const miss=[];if(!name)miss.push('ชื่อกิจกรรม');if(!/^\d{4}-\d\d-\d\d$/.test(date))miss.push('วันที่');if(!who.length)miss.push('ผู้เข้าร่วม');
+    if(miss.length){d.querySelector('#aMsg').innerHTML=`<div class="note bad">กรุณากรอก: ${miss.join(', ')}</div>`;return;}
+    const m=MONTHS[+date.slice(5,7)-1];const tl=(ACT_TYPES.find(x=>x[0]===type)||[])[1]||'';
+    const j={id:'n'+Date.now().toString(36),ord:Math.max(0,...DB.jobs.map(x=>x.ord||0))+1,reg:m,section:secOf(date),dept:'06 Pro. Technology',cat:'06 Activity',no:actNo(date),
+      detail:name+(note?`\n${note}`:''),jobType:type==='T'?'T':'AC',actType:type,subJob:'01 In-house',lv:'Low',design:'-',tooling:'-',support:'-',participants:who,hours:hrs?+hrs:'',
+      requester:myName(),reqDate:date,planDate:date,status:'Finished',subStatus:'10 Finished',ach:1,actionDate:date,finMonth:m,screen:'done',screenedBy:myName(),screenedAt:todayStr(),registeredBy:ME,log:[]};
+    addLog(j,`บันทึก Activity: ${tl} · ผู้เข้าร่วม ${who.join(', ')}${hrs?` · ${hrs} ชม.`:''}`);
+    DB.jobs.push(j);save();d.remove();toast(`บันทึก Activity แล้ว: ${j.no}`);route();};}
+
 function vNew(){
   const R=(name,items)=>items.map(([v,t])=>`<label><input type="radio" name="${name}" value="${esc(v)}">${esc(t)}</label>`).join('');
   return `<h1>ลงทะเบียนงานใหม่</h1><p class="sub">กรอกตามแบบฟอร์มกระดาษที่ได้รับ หัวหน้างาน PT จะเป็นผู้คัดกรอง กำหนดความเร่งด่วน และมอบหมายผู้รับผิดชอบ</p>
+  <div class="note mt" style="margin-bottom:12px">กิจกรรมที่ทำเสร็จแล้ว เช่น อบรม หรือ 5ส ไม่ต้องกรอกแบบฟอร์มนี้ · <button class="btn sm pri" id="nAct">📝 บันทึก Activity แบบสั้น</button></div>
   <div class="card" id="fnew">
     <h3>1. ผู้ร้องขอ (ตามแบบฟอร์ม)</h3>
     <div class="g4">
@@ -1199,7 +1236,8 @@ function vNew(){
   </div>`;
 }
 AFTER.new=()=>{
-  const f=$('#fnew');radioToggle(f);bindProc(f,'[data-f=dept]','[data-f=process]');
+  const f=$('#fnew');radioToggle(f);$('#nAct').onclick=activityDialog;
+  f.addEventListener('change',e=>{if(e.target.name==='cat'&&e.target.value==='06 Activity'){e.target.checked=false;activityDialog();}});bindProc(f,'[data-f=dept]','[data-f=process]');
   $('#sugNo').onclick=()=>{const d=f.querySelector('[data-f=dept]');if(!d.value){d.classList.add('err');toast('เลือก Department ก่อน');return;}d.classList.remove('err');f.querySelector('[data-f=no]').value=nextNo(d.value);};
   $('#nReset').onclick=()=>route();
   $('#nSubmit').onclick=()=>{f.querySelectorAll('.err').forEach(x=>x.classList.remove('err'));
@@ -1470,7 +1508,7 @@ function claimNotes(j){return `${j.tooling===OPEN_T&&!needsScreen(j)?`<div class
 function summaryCard(j){const d=daysLeft(j);const dl=d==null?'':isActive(j)&&d<0?`<span class="chip bad">เลย ${-d} วัน</span>`:isActive(j)&&d<=3?`<span class="chip warn">อีก ${d} วัน</span>`:isActive(j)?`<span class="m">อีก ${d} วัน</span>`:'';
   const I=(k,v)=>v&&v!=='-'?`<div><small>${k}</small><b>${v}</b></div>`:'';const cost=jobCost(j);
   return `<div class="sec"><p class="sdetail">${esc(j.detail||'')}</p>
-    <div class="info sgrid">${I('กำหนดเสร็จ',`${fmtD(j.planDate)} ${dl}`)}${I('Design',esc(j.design))}${I('Tooling',esc(j.tooling))}${I('ผู้ร้องขอ',esc(j.requester||''))}${I('Department',esc(j.dept)+(j.process?` · ${esc(j.process)}`:''))}${I('Job Type',esc(j.jobType||''))}${cost?I('ค่าใช้จ่าย',baht(cost)+' บาท'):''}</div></div>`;}
+    <div class="info sgrid">${I('กำหนดเสร็จ',`${fmtD(j.planDate)} ${dl}`)}${j.participants?I('ผู้เข้าร่วม',esc(j.participants.join(', '))+(j.hours?` · ${j.hours} ชม.`:'')):''}${I('Design',esc(j.design))}${I('Tooling',esc(j.tooling))}${I('ผู้ร้องขอ',esc(j.requester||''))}${I('Department',esc(j.dept)+(j.process?` · ${esc(j.process)}`:''))}${I('Job Type',esc(j.jobType||''))}${cost?I('ค่าใช้จ่าย',baht(cost)+' บาท'):''}</div></div>`;}
 function renderJob(){
   const keepY=$('#modal').scrollTop;
   const j=cur;const simple=jobView(j)==='simple';
@@ -1956,7 +1994,7 @@ function myName(){const u=meUser();return u?u.name:'-';}
 function myTeam(){const u=meUser();return u&&u.team||'';}
 const NAV_ROLES={queue:['supervisor','member','admin','viewer'],new:['registrar','supervisor','admin'],screen:['supervisor'],mine:['member','supervisor','registrar'],home:'*',list:'*',team:'*',data:['supervisor','admin'],settings:['admin'],users:['admin']};
 function canView(v){const r=NAV_ROLES[v];if(!r)return true;if(r==='*')return true;return r.some(has);}
-function isMine(j){const t=myTeam();return !!t&&[j.design,j.tooling,j.support].includes(t);}
+function isMine(j){const t=myTeam();return !!t&&[j.design,j.tooling,j.support,...(j.participants||[])].includes(t);}
 function editLevel(j){
   if(has('supervisor')||has('admin'))return 'full';
   if(has('member')&&(isMine(j)||[j.design,j.tooling].includes('All'))&&!needsScreen(j))return 'steps';
@@ -2156,9 +2194,9 @@ function vMine(){
     parts.push(`<div class="card"><div class="row between"><h3 style="margin:0">งานที่ฉันลงทะเบียน (${my.length})</h3><a class="btn sm pri" href="#new">➕ ลงทะเบียนงานใหม่</a></div>
       ${ret.length?`<div class="note warn mt">มี ${ret.length} งานถูกส่งกลับ ต้องแก้ไขข้อมูลแล้วส่งคัดกรองอีกครั้ง</div>`:''}
       ${my.length?`<div class="tw mt"><table><thead><tr><th>Request No.</th><th>รายละเอียด</th><th>ผู้ร้องขอ</th><th>สถานะ</th><th>หมายเหตุจากหัวหน้างาน</th></tr></thead><tbody>${my.slice(0,50).map(j=>`<tr class="click" data-open="${j.id}"><td class="id">${esc(j.no)}</td><td><div class="clamp">${esc(j.detail)}</div></td><td>${esc(j.requester||'-')}</td><td>${stChip(j)}</td><td class="m">${esc(j.screen==='returned'||j.screen==='rejected'?j.screenNote||'':'')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">ยังไม่มีงานที่ลงทะเบียน</p>'}</div>`);}
-  return `<div class="row between"><h1>งานของฉัน</h1>${has('member')&&myTeam()?'<button class="btn" id="ciBtn">☀ เช็กอินงานวันนี้</button>':''}</div><p class="sub">${esc(u.name)} · ${u.roles.map(r=>ROLES[r]).join(', ')}</p><div style="display:grid;gap:14px">${parts.join('')||'<p class="empty">บทบาทนี้ไม่มีงานที่ต้องทำ</p>'}</div>`;
+  return `<div class="row between"><h1>งานของฉัน</h1><span class="row">${canActivity()?'<button class="btn" id="actBtn">📝 บันทึก Activity</button>':''}${has('member')&&myTeam()?'<button class="btn" id="ciBtn">☀ เช็กอินงานวันนี้</button>':''}</span></div><p class="sub">${esc(u.name)} · ${u.roles.map(r=>ROLES[r]).join(', ')}</p><div style="display:grid;gap:14px">${parts.join('')||'<p class="empty">บทบาทนี้ไม่มีงานที่ต้องทำ</p>'}</div>`;
 }
-AFTER.mine=()=>{bindOpen();if($('#ciBtn'))$('#ciBtn').onclick=()=>checkinDialog(true);setTimeout(()=>checkinDialog(false),400);document.querySelectorAll('[data-claim]').forEach(b=>b.onclick=()=>claimTool(b.dataset.claim));document.querySelectorAll('[data-go2]').forEach(b=>b.onclick=()=>go(b.dataset.go2));document.querySelectorAll('[data-gol]').forEach(b=>b.onclick=()=>goList(JSON.parse(b.dataset.gol)));};
+AFTER.mine=()=>{bindOpen();if($('#actBtn'))$('#actBtn').onclick=activityDialog;if($('#ciBtn'))$('#ciBtn').onclick=()=>checkinDialog(true);setTimeout(()=>checkinDialog(false),400);document.querySelectorAll('[data-claim]').forEach(b=>b.onclick=()=>claimTool(b.dataset.claim));document.querySelectorAll('[data-go2]').forEach(b=>b.onclick=()=>go(b.dataset.go2));document.querySelectorAll('[data-gol]').forEach(b=>b.onclick=()=>goList(JSON.parse(b.dataset.gol)));};
 
 /* ----- users admin ----- */
 /* ----- users admin + registration settings ----- */
