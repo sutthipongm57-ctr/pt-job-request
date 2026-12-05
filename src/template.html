@@ -404,6 +404,7 @@ html.dark .plate,html.dark .seg label:has(input:checked) em{background:#2a5298;c
 details.more>summary{cursor:pointer;font-weight:600;padding:10px 12px;border:1px dashed var(--line);border-radius:8px;list-style:none}
 details.more>summary::-webkit-details-marker{display:none}details.more>summary::before{content:'▸ ';}details.more[open]>summary::before{content:'▾ ';}
 details.more>summary .m{font-weight:400;font-size:12.5px;margin-left:6px}
+.cirow{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.cirow>div:last-child{white-space:nowrap;text-align:right}
 .thm{border:1px solid #c5d1e4;background:#fff;border-radius:6px;padding:4px 8px;cursor:pointer;font-size:16px;line-height:1.4;color:var(--brand)}
 .thm:hover{background:var(--accent-soft)}
 </style>
@@ -1629,7 +1630,7 @@ Assembly">${esc((procMap()[d]||[]).join('\n'))}</textarea></label>`).join('')}
     <label>ใช้ได้ทุก Department <span class="m" style="font-weight:400">(${(DB.lists.process||[]).length})</span><textarea data-pd="*" rows="7" placeholder="Process ที่มีในทุก Department">${esc((DB.lists.process||[]).join('\n'))}</textarea></label></div>
     <div class="actions"><button class="btn pri" id="pdSave">บันทึก Process</button></div></div>
   ${(()=>{const c=cfg();const N=(k,l)=>`<label>${l}<input type="number" min="0" step="0.5" data-sla="${k}" value="${c[k]}"></label>`;return `<div class="card mt"><h3>เป้าหมายแต่ละขั้นตอน (วันทำงาน)</h3>
-    <div class="g4">${N('designNormal','ออกแบบ – แบบธรรมดา')}${N('designHard','ออกแบบ – แบบยาก')}${N('quote','ได้ใบเสนอราคาหลังแบบเสร็จ')}${N('fabDefault','ขึ้นรูป / ซ่อม (ค่าเริ่มต้น)')}${N('supplier','Supplier lead time (ค่าเริ่มต้น)')}${N('approval','ผู้ร้องขออนุมัติ (ต่อครั้ง)')}${N('analysis','วิเคราะห์ความต้องการ')}${N('verify','ตรวจสอบ / ส่งมอบ')}${N('toolClaimMax','Tooling รับงานค้างได้สูงสุด (งาน/คน)')}${N('toolOpenAlert','เตือนหัวหน้าเมื่องานเปิดรับไม่มีคนรับ (วัน)')}${N('maxActive','ทำพร้อมกันได้สูงสุด (งาน/คน)')}${N('autoStartDays','เริ่มนับอัตโนมัติเมื่อรอเกิน (วัน, 0 = ปิด)')}</div>
+    <div class="g4">${N('designNormal','ออกแบบ – แบบธรรมดา')}${N('designHard','ออกแบบ – แบบยาก')}${N('quote','ได้ใบเสนอราคาหลังแบบเสร็จ')}${N('fabDefault','ขึ้นรูป / ซ่อม (ค่าเริ่มต้น)')}${N('supplier','Supplier lead time (ค่าเริ่มต้น)')}${N('approval','ผู้ร้องขออนุมัติ (ต่อครั้ง)')}${N('analysis','วิเคราะห์ความต้องการ')}${N('verify','ตรวจสอบ / ส่งมอบ')}${N('staleDays','เตือนเมื่องานไม่มีการอัปเดต (วันทำงาน)')}${N('toolClaimMax','Tooling รับงานค้างได้สูงสุด (งาน/คน)')}${N('toolOpenAlert','เตือนหัวหน้าเมื่องานเปิดรับไม่มีคนรับ (วัน)')}${N('maxActive','ทำพร้อมกันได้สูงสุด (งาน/คน)')}${N('autoStartDays','เริ่มนับอัตโนมัติเมื่อรอเกิน (วัน, 0 = ปิด)')}</div>
     <div class="g4 mt"><label>วันหยุดประจำสัปดาห์<select id="slaW"><option value="sun" ${c.weekend==='sun'?'selected':''}>อาทิตย์</option><option value="satsun" ${c.weekend==='satsun'?'selected':''}>เสาร์ – อาทิตย์</option><option value="none" ${c.weekend==='none'?'selected':''}>ไม่มี (นับทุกวัน)</option></select></label>
     <label class="span2">วันหยุดบริษัท (1 วันต่อบรรทัด รูปแบบ 2026-12-31)<textarea id="slaH" rows="4">${esc(c.holidays.join('\n'))}</textarea></label></div>
     <p class="m">แบบธรรมดา / ยาก เลือกอัตโนมัติจากคะแนนคัดกรอง (ยาก = 10–12 คะแนน) และหัวหน้างานเปลี่ยนเองได้ · ใช้คำนวณกำหนดการ เตือนงานเกินเป้า และคิวงานของแต่ละคน</p>
@@ -1645,7 +1646,7 @@ AFTER.settings=()=>{
 };
 
 /* ===== TARGETS (SLA), WORKING-DAY CALENDAR, SCHEDULING ===== */
-const SLA_DEF={toolClaimMax:10,toolOpenAlert:2,autoStartDays:0,maxActive:1,designNormal:3,designHard:7,quote:3,fabDefault:5,supplier:30,approval:2,analysis:1,verify:1,weekend:'sun',holidays:[]};
+const SLA_DEF={staleDays:3,toolClaimMax:10,toolOpenAlert:2,autoStartDays:0,maxActive:1,designNormal:3,designHard:7,quote:3,fabDefault:5,supplier:30,approval:2,analysis:1,verify:1,weekend:'sun',holidays:[]};
 function cfg(){if(!DB.sla)DB.sla={...SLA_DEF};if(!DB.sla._v2){if(DB.sla.supplier===7)DB.sla.supplier=30;DB.sla._v2=1;}return {...SLA_DEF,...DB.sla};}
 const ds=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 function isWork(d){const c=cfg(),w=d.getDay();if(c.weekend==='sun'&&w===0)return false;if(c.weekend==='satsun'&&(w===0||w===6))return false;return !c.holidays.includes(ds(d));}
@@ -1775,7 +1776,8 @@ function queueOf(name){
   const items=[];DB.jobs.filter(x=>isActive(x)||x.status==='Pending').forEach(x=>phaseStatus(x).forEach(p=>{
     if(!MANUAL_PH.includes(p.k)||['ok','late','nodata'].includes(p.state))return;
     if(workerOf(x,p.k)!==name)return;items.push({j:x,p,rank:x.status==='Pending'?3:p.running?0:p.inPhase?1:2});}));
-  items.sort((a,b)=>a.rank-b.rank||cmpPrio(a.j,b.j));
+  const qo=j=>j.qo&&j.qo[name]!=null?j.qo[name]:1e6;
+  items.sort((a,b)=>(a.rank===0?0:a.rank===3?2:1)-(b.rank===0?0:b.rank===3?2:1)||qo(a.j)-qo(b.j)||a.rank-b.rank||cmpPrio(a.j,b.j));
   let cur=todayStr();items.forEach(it=>{const rem=Math.max(0.5,it.p.target-it.p.used);it.rem=Math.round(rem*10)/10;it.start=cur;it.finish=addWD(cur,Math.ceil(rem));cur=it.finish;it.late=it.j.planDate&&it.finish>it.j.planDate;});
   return items;
 }
@@ -1837,24 +1839,55 @@ function ganttJob(j){
   <p class="m">แผนของขั้นออกแบบรวม 02 + 04 ไว้ในแท่งเดียวที่ขั้น 02 · ${L.length?'ชี้ที่แท่งเพื่อดูวันที่':'งานนี้ยังไม่มีประวัติเปลี่ยนขั้นในระบบ จึงมีแต่แผน แท่ง "จริง" จะขึ้นเมื่อเปลี่ยนขั้นตอนในระบบ'}</p>`;
 }
 
+/* ===== keep data current: daily check-in + stale jobs ===== */
+function lastActivity(j){let t=String(j.actionDate||'');
+  const up=x=>{if(x&&String(x)>t)t=String(x);};(j.log||[]).forEach(l=>up(l.at));(j.stepLog||[]).forEach(l=>up(l.at));(j.clock||[]).forEach(c=>{up(c.start);up(c.end);});(j.comments||[]).forEach(c=>up(c.at));return t;}
+function staleDays(j){const t=lastActivity(j);if(!t)return 0;return Math.floor(wdBetween(t.length===10?t+'T08:00:00':t,new Date().toISOString()));}
+const isStale=j=>isActive(j)&&staleDays(j)>=(+cfg().staleDays||3);
+function myStale(){return DB.jobs.filter(j=>isMine(j)&&isStale(j)).sort((a,b)=>staleDays(b)-staleDays(a));}
+function checkinDue(){const u=meUser();if(!u||!has('member')||!myTeam())return false;let d=null;try{d=localStorage.getItem('pt-checkin-'+u.code);}catch(e){}return d!==todayStr();}
+function checkinDialog(force){
+  const u=meUser();if(!u||!myTeam())return;if(!force&&!checkinDue())return;
+  try{localStorage.setItem('pt-checkin-'+u.code,todayStr());}catch(e){}
+  const me=myTeam();const run=myRunning();const q=queueOf(me).filter(i=>i.rank===1);const stAll=myStale().filter(j=>!run.some(r=>r.j.id===j.id)&&!q.some(i=>i.j.id===j.id));const st=stAll.slice(0,6);
+  if(!force&&!run.length&&!q.length&&!st.length)return;
+  const d=document.createElement('div');d.className='dlg';
+  const row=(j,right)=>`<div class="cirow"><div><b>${esc(j.no)}</b> ${lvChip(j.lv)}<div class="m clamp">${esc(String(j.detail).slice(0,90))}</div></div><div>${right}</div></div>`;
+  d.innerHTML=`<div class="box" style="max-width:560px;width:94vw;max-height:86vh;overflow:auto"><h3 style="margin:0 0 4px">☀ เช็กอินงานวันนี้</h3><p class="m" style="margin:0 0 10px">ใช้เวลา 10 วินาที ช่วยให้คิวงานและเวลาที่บันทึกตรงกับที่ทำจริง</p>
+    ${run.length?`<h4 class="h4">กำลังนับเวลาอยู่</h4>${run.map(r=>row(r.j,`<span class="chip info">กำลังทำ</span> <button class="btn sm" data-ci-open="${r.j.id}">พัก / อัปเดต</button>`)).join('')}`:''}
+    ${q.length?`<h4 class="h4">ถึงคิวคุณแล้ว ยังไม่ได้กดเริ่ม</h4>${q.map(i=>row(i.j,`<span class="m">${i.p.t} · รอ ${waitDays(i.j)} วัน</span> <button class="btn sm pri" data-ci-start="${i.j.id}">▶ เริ่มวันนี้</button>`)).join('')}`:''}
+    ${st.length?`<h4 class="h4">ไม่มีการอัปเดตเกิน ${+cfg().staleDays||3} วันทำงาน</h4>${st.map(j=>row(j,`<span class="m">${staleDays(j)} วัน · ${esc(j.subStatus||'')}</span> <button class="btn sm" data-ci-open="${j.id}">อัปเดต</button>`)).join('')}${stAll.length>st.length?`<p class="m">และอีก ${stAll.length-st.length} งาน – ดูได้ที่หน้างานของฉัน</p>`:''}`:''}
+    ${!run.length&&!q.length&&!st.length?'<p class="empty">ข้อมูลงานของคุณเป็นปัจจุบันแล้ว 👍</p>':''}
+    <div class="actions"><button class="btn" data-ci-x>${run.length||q.length||st.length?'ทำทีหลัง':'ปิด'}</button></div></div>`;
+  document.body.appendChild(d);
+  d.querySelector('[data-ci-x]').onclick=()=>d.remove();
+  d.querySelectorAll('[data-ci-open]').forEach(b=>b.onclick=()=>{d.remove();openJob(b.dataset.ciOpen);});
+  d.querySelectorAll('[data-ci-start]').forEach(b=>b.onclick=async()=>{d.remove();openJob(b.dataset.ciStart);await startWork();});}
+/* personal queue order (member arranges own queue; supervisor can too) */
+function moveQueue(name,id,dir){const q=queueOf(name);const ids=[...new Set(q.filter(i=>i.rank<3).map(i=>i.j.id))];const k=ids.indexOf(id),t=k+dir;if(k<0||t<0||t>=ids.length)return;
+  [ids[k],ids[t]]=[ids[t],ids[k]];ids.forEach((x,i)=>{const j=DB.jobs.find(y=>y.id===x);if(!j)return;const o={...(j.qo||{})};if(o[name]!==i){o[name]=i;j.qo=o;}});
+  const j=DB.jobs.find(y=>y.id===id);addLog(j,`จัดลำดับคิวของ ${name}: ${dir<0?'เลื่อนขึ้น':'เลื่อนลง'}`);save();const y=scrollY;route();scrollTo(0,y);}
+
 function vQueue(){
   const ppl=[...new Set([...DB.lists.design,...DB.lists.tooling])].filter(p=>p&&p!=='-'&&p!=='All');
   const sel=QF||(myTeam()&&ppl.includes(myTeam())?myTeam():ppl[0]);QF=sel;
   const idleSet=new Set(idlePeople().map(x=>x.p));
   const q=queueOf(sel);const st={0:['กำลังทำ','info'],1:['รอเริ่ม','warn'],2:['รอขั้นก่อนหน้า',''],3:['พักงาน','']};
-  return `<h1>คิวงาน</h1><p class="sub">เรียงตาม: ปักหมุด → ความเร่งด่วน → SS. Finish Plan · คิดว่าทำทีละงานตามเป้าหมาย เพื่อดูว่างานไหนจะเริ่มและเสร็จเมื่อไร</p>
+  return `<h1>คิวงาน</h1><p class="sub">เรียงตาม: กำลังทำ → ลำดับที่จัดเอง (▲▼) → ปักหมุด → ความเร่งด่วน → SS. Finish Plan · คิดว่าทำทีละงานตามเป้าหมาย เพื่อดูว่างานไหนจะเริ่มและเสร็จเมื่อไร</p>
   <div class="card" style="margin-bottom:14px"><h3>Gantt รายคน – ใครว่างเมื่อไร</h3>${ganttPeople()}</div>
   <div class="row" style="margin-bottom:12px">${ppl.map(p=>{const pq=personQueue(p);return `<button class="btn ${p===sel?'pri':''}" data-qp="${esc(p)}">${esc(p)} <span class="m">${pq.n} งาน · ${pq.days} วัน</span>${idleSet.has(p)?' <span class="chip bad">ไม่มีงานที่กำลังทำ</span>':''}</button>`;}).join('')}</div>
   <div class="card"><div class="row between"><h3 style="margin:0">${esc(sel)} – ว่างรับงานใหม่ได้ประมาณ ${fmtD(personQueue(sel).free)}</h3><span class="m">${q.filter(i=>i.late).length?`<b class="over">${q.filter(i=>i.late).length} งานคาดว่าเสร็จไม่ทัน SS. Finish Plan</b>`:'ทุกงานคาดว่าทันกำหนด'}</span></div>
-  ${q.length?`<div class="tw mt"><table><thead><tr><th>#</th><th>งาน</th><th>ช่วงงาน</th><th>สถานะ</th><th class="num">รอมาแล้ว</th><th class="num">เหลือ (วัน)</th><th class="num">คาดว่าเริ่ม</th><th class="num">คาดว่าเสร็จ</th><th class="num">SS. Finish Plan</th>${has('supervisor')?'<th></th>':''}</tr></thead><tbody>
+  ${q.length?`<div class="tw mt"><table><thead><tr><th>#</th><th>งาน</th><th>ช่วงงาน</th><th>สถานะ</th><th class="num">รอมาแล้ว</th><th class="num">เหลือ (วัน)</th><th class="num">คาดว่าเริ่ม</th><th class="num">คาดว่าเสร็จ</th><th class="num">SS. Finish Plan</th><th>ลำดับ</th>${has('supervisor')?'<th></th>':''}</tr></thead><tbody>
   ${q.map((it,i)=>`<tr class="click" data-open="${it.j.id}"><td>${i+1}</td><td class="id">${it.j.pin?'📌 ':''}${esc(it.j.no)} ${lvChip(it.j.lv)}<div class="clamp m" style="font-weight:400">${esc(it.j.detail)}</div></td><td>${it.p.t}<div class="m">${esc(it.j.subStatus)}</div></td><td><span class="chip ${st[it.rank][1]}">${st[it.rank][0]}</span>${it.p.state==='over'?' <span class="chip bad">เกินเป้า</span>':''}</td>
     <td class="num">${it.rank===1?`<span class="${waitDays(it.j)>=2?'over':''}">${waitDays(it.j)} วัน</span>`:'–'}</td><td class="num">${it.rem}</td><td class="num">${it.rank===0?'กำลังทำ':fmtD(it.start)}</td><td class="num ${it.late?'over':''}">${fmtD(it.finish)}</td><td class="num">${fmtD(it.j.planDate)}</td>
+    <td style="white-space:nowrap">${(sel===myTeam()||has('supervisor'))&&it.rank!==0&&it.rank!==3?`<button class="btn sm" data-qm="${it.j.id}" data-d="-1" title="เลื่อนขึ้น">▲</button><button class="btn sm" data-qm="${it.j.id}" data-d="1" title="เลื่อนลง">▼</button>`:''}</td>
     ${has('supervisor')?`<td><button class="btn sm" data-pin="${it.j.id}" title="ปักหมุดให้ทำก่อน">${it.j.pin?'เลิกปักหมุด':'📌 ทำก่อน'}</button></td>`:''}</tr>`).join('')}</tbody></table></div>`:'<p class="empty">ไม่มีงานในคิว</p>'}
   <p class="m">"รอเริ่ม" = งานถึงขั้นของคนนี้แล้วแต่ยังไม่กดเริ่ม เวลายังไม่นับ · หัวหน้างานกด 📌 เพื่อดันงานขึ้นหัวคิว</p></div>`;
 }
 let QF='';
 AFTER.queue=()=>{document.querySelectorAll('[data-gw]').forEach(b=>b.onclick=()=>{GW=+b.dataset.gw;const y=scrollY;route();scrollTo(0,y);});bindTips(document.getElementById('main'));
   document.querySelectorAll('[data-qp]').forEach(b=>b.onclick=()=>{QF=b.dataset.qp;route();});
+  document.querySelectorAll('[data-qm]').forEach(b=>b.onclick=e=>{e.stopPropagation();moveQueue(QF,b.dataset.qm,+b.dataset.d);});
   document.querySelectorAll('[data-pin]').forEach(b=>b.onclick=e=>{e.stopPropagation();const j=DB.jobs.find(x=>x.id===b.dataset.pin);j.pin=!j.pin;j.log=[...(j.log||[]),{at:new Date().toISOString(),by:myName(),t:j.pin?'📌 ปักหมุดให้ทำก่อน':'เลิกปักหมุด'}];save();route();});
   bindOpen();};
 
@@ -2047,6 +2080,8 @@ function notifs(){
     if(overdue(j))out.push({key:'od:'+j.id+':'+today,icon:'⏰',t:`เลยกำหนด ${-daysLeft(j)} วัน: ${j.no}`,s:String(j.detail).slice(0,50),id:j.id,urgent:1});
     else{const d=daysLeft(j);if(d!=null&&d>=0&&d<=3)out.push({key:'due:'+j.id+':'+today,icon:'⌛',t:`ครบกำหนดใน ${d} วัน: ${j.no}`,s:String(j.detail).slice(0,50),id:j.id});}
     (j.comments||[]).filter(c=>c.code!==u.code).forEach((c,i)=>out.push({key:'cm:'+j.id+':'+c.at,icon:'💬',t:`${c.by} คอมเมนต์ใน ${j.no}`,s:c.text.slice(0,50),id:j.id}));});
+  if(has('member'))myStale().forEach(j=>out.push({key:'stale:'+j.id+':'+today,icon:'📝',t:`ไม่มีการอัปเดต ${staleDays(j)} วันทำงาน: ${j.no}`,s:'เปิดงานแล้วอัปเดตขั้นตอนหรือคอมเมนต์ความคืบหน้า',id:j.id}));
+  if(has('supervisor')){const S=DB.jobs.filter(j=>isStale(j)&&(j.stepLog||[]).length);if(S.length)out.push({key:'stalesum:'+today+':'+S.length,icon:'📝',t:`งานที่ไม่มีการอัปเดตเกิน ${+cfg().staleDays||3} วัน: ${S.length} งาน`,s:S.slice(0,4).map(j=>j.no).join(', ')+(S.length>4?' …':''),id:S[0].id});}
   if(isToolMember())toolPool().forEach(j=>out.push({key:'open:'+j.id+':'+(j.toolOpenAt||''),icon:'🙋',t:`งาน Tooling เปิดให้รับ: ${j.no}`,s:String(j.detail).slice(0,50),id:j.id,view:'mine'}));
   if(has('supervisor'))toolPool().filter(j=>openWait(j)>=(+cfg().toolOpenAlert||2)).forEach(j=>out.push({key:'openwait:'+j.id+':'+today,icon:'⏳',t:`ยังไม่มีคนรับงาน Tooling ${j.no}`,s:`รอมาแล้ว ${Math.round(openWait(j)*10)/10} วันทำงาน`,id:j.id,urgent:1}));
   if(has('registrar'))DB.jobs.filter(j=>j.screen==='returned'&&j.registeredBy===u.code).forEach(j=>out.push({key:'ret:'+j.id+':'+j.screenedAt,icon:'↩',t:`งานถูกส่งกลับ ${j.no}`,s:j.screenNote||'',id:j.id,urgent:1}));
@@ -2121,9 +2156,9 @@ function vMine(){
     parts.push(`<div class="card"><div class="row between"><h3 style="margin:0">งานที่ฉันลงทะเบียน (${my.length})</h3><a class="btn sm pri" href="#new">➕ ลงทะเบียนงานใหม่</a></div>
       ${ret.length?`<div class="note warn mt">มี ${ret.length} งานถูกส่งกลับ ต้องแก้ไขข้อมูลแล้วส่งคัดกรองอีกครั้ง</div>`:''}
       ${my.length?`<div class="tw mt"><table><thead><tr><th>Request No.</th><th>รายละเอียด</th><th>ผู้ร้องขอ</th><th>สถานะ</th><th>หมายเหตุจากหัวหน้างาน</th></tr></thead><tbody>${my.slice(0,50).map(j=>`<tr class="click" data-open="${j.id}"><td class="id">${esc(j.no)}</td><td><div class="clamp">${esc(j.detail)}</div></td><td>${esc(j.requester||'-')}</td><td>${stChip(j)}</td><td class="m">${esc(j.screen==='returned'||j.screen==='rejected'?j.screenNote||'':'')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">ยังไม่มีงานที่ลงทะเบียน</p>'}</div>`);}
-  return `<h1>งานของฉัน</h1><p class="sub">${esc(u.name)} · ${u.roles.map(r=>ROLES[r]).join(', ')}</p><div style="display:grid;gap:14px">${parts.join('')||'<p class="empty">บทบาทนี้ไม่มีงานที่ต้องทำ</p>'}</div>`;
+  return `<div class="row between"><h1>งานของฉัน</h1>${has('member')&&myTeam()?'<button class="btn" id="ciBtn">☀ เช็กอินงานวันนี้</button>':''}</div><p class="sub">${esc(u.name)} · ${u.roles.map(r=>ROLES[r]).join(', ')}</p><div style="display:grid;gap:14px">${parts.join('')||'<p class="empty">บทบาทนี้ไม่มีงานที่ต้องทำ</p>'}</div>`;
 }
-AFTER.mine=()=>{bindOpen();document.querySelectorAll('[data-claim]').forEach(b=>b.onclick=()=>claimTool(b.dataset.claim));document.querySelectorAll('[data-go2]').forEach(b=>b.onclick=()=>go(b.dataset.go2));document.querySelectorAll('[data-gol]').forEach(b=>b.onclick=()=>goList(JSON.parse(b.dataset.gol)));};
+AFTER.mine=()=>{bindOpen();if($('#ciBtn'))$('#ciBtn').onclick=()=>checkinDialog(true);setTimeout(()=>checkinDialog(false),400);document.querySelectorAll('[data-claim]').forEach(b=>b.onclick=()=>claimTool(b.dataset.claim));document.querySelectorAll('[data-go2]').forEach(b=>b.onclick=()=>go(b.dataset.go2));document.querySelectorAll('[data-gol]').forEach(b=>b.onclick=()=>goList(JSON.parse(b.dataset.gol)));};
 
 /* ----- users admin ----- */
 /* ----- users admin + registration settings ----- */
